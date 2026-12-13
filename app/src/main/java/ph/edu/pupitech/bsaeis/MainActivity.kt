@@ -16,5 +16,11 @@ class MainActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
+
+        // FEATURE 1
+
+        // FEATURE 2
+
+        // FEATURE 3
     }
 }
