@@ -10,17 +10,27 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : AppCompatActivity() {
+    private lateinit var registrationForm: RegistrationForm
+
+    // A pre-screening status for the team's future approval workflow.
+    internal val registrationStatus: ScreeningStatus?
+        get() = registrationForm.status
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            val safeArea = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
+            )
+            v.setPadding(safeArea.left, safeArea.top, safeArea.right, safeArea.bottom)
             insets
         }
 
         // FEATURE 1
+        registrationForm = RegistrationForm(this, savedInstanceState)
 
         // FEATURE 2
 
@@ -177,6 +187,11 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        registrationForm.savePrivacyState(outState)
     }
 
     private fun normalizeRole(rawRole: String): String {

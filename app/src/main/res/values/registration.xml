@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="RegistrationLabel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">3dp</item>
+        <item name="android:textColor">#334155</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="RegistrationField">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:background">@drawable/bg_input_field</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:saveEnabled">false</item>
+    </style>
+
+    <style name="RegistrationEdit" parent="RegistrationField">
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:textColor">@color/bsaeis_navy</item>
+        <item name="android:textColorHint">#64748B</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <color name="registration_success">#166534</color>
+    <color name="registration_pending">#854D0E</color>
+    <color name="registration_rejection">#991B1B</color>
+    <color name="registration_info">#1E40AF</color>
+
+    <string name="registration_privacy_title">Data Privacy Notice</string>
+    <string name="registration_privacy_reviewed">Mark as reviewed</string>
+    <string name="registration_privacy_notice">This classroom prototype uses the details you enter to check scholarship eligibility. It uses your name and address to compare against fictional sample entries, and your age, grade or year level, and guardian information to screen the application.\n\nYour applicant details and any appeal explanation are used only in this session. The prototype does not permanently store them or transmit them. Use fictional details for the demonstration.\n\nAcknowledging this notice confirms that you have read it. Applicants aged 15–17 still need consent from a parent or guardian before approval.\n\nThis notice is for the MAD prototype and does not establish compliance with the Data Privacy Act (RA 10173).</string>
+</resources>

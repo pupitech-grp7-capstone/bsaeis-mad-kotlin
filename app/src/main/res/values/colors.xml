@@ -2,4 +2,7 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="bsaeis_blue">#164594</color>
+    <color name="bsaeis_navy">#172338</color>
+    <color name="bsaeis_background">#F5F7FA</color>
 </resources>

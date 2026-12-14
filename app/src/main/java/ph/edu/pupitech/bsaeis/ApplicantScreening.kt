@@ -1,0 +1,162 @@
+package ph.edu.pupitech.bsaeis
+
+import java.text.Normalizer
+import java.util.Locale
+
+internal val nameSuffixes = listOf("None", "Jr.", "Sr.", "II", "III", "IV", "V")
+internal val gradeLevels = listOf(
+    "Select Grade / Year Level", "Grade 11", "Grade 12",
+    "1st Year College", "2nd Year College", "3rd Year College",
+    "4th Year College", "5th Year College", "Vocational / TESDA"
+)
+
+internal enum class ScreeningStatus(val label: String) {
+    INVALID("Check your details"),
+    REJECTED("Rejected (Appealable)"),
+    CONSENT_REQUIRED("Consent Required"),
+    PENDING_VERIFICATION("Pending Verification"),
+    PASSED("Pre-Screening Passed"),
+    APPEAL_REQUESTED("Appeal Requested")
+}
+
+internal enum class ScreeningField { FIRST_NAME, LAST_NAME, AGE, ADDRESS, GRADE, GUARDIAN, PRIVACY }
+internal enum class RejectionReason { RESIDENCY, MINIMUM_AGE }
+
+internal data class ScreeningResult(
+    val status: ScreeningStatus,
+    val details: String,
+    val invalidField: ScreeningField? = null,
+    val rejectionReason: RejectionReason? = null,
+    val appealExplanation: String = ""
+)
+
+internal data class ApplicantInput(
+    val firstName: String,
+    val middleName: String,
+    val lastName: String,
+    val suffix: String,
+    val age: String,
+    val address: String,
+    val gradeLevel: String,
+    val guardianName: String,
+    val privacyAcknowledged: Boolean
+) {
+    fun fullName(): String {
+        val optionalSuffix = suffix.trim().takeUnless { it == nameSuffixes.first() }.orEmpty()
+        return listOf(firstName, middleName, lastName, optionalSuffix)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString(" ")
+    }
+}
+
+private data class SampleResident(val fullName: String, val address: String)
+
+// Fictional people and streets for the classroom demonstration.
+private val sampleResidents = listOf(
+    SampleResident("Alex Demo Reyes Jr.", "12 Demo Lane, Brgy. 587-A"),
+    SampleResident("Mika Santos", "24 Sample Lane, Brgy. 587-A")
+)
+
+private val barangayIdentifier = Regex(
+    """(?<![\p{L}\p{N}_-])587-?A(?![\p{L}\p{N}_-])""",
+    RegexOption.IGNORE_CASE
+)
+private val nameCharacters = Regex("""[\p{L}\p{M}\p{Zs}.'’\p{Pd}]+""")
+private val separators = Regex("""[^\p{L}\p{M}\p{N}]+""")
+
+private fun normalize(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFC)
+    .lowercase(Locale.ROOT)
+    .replace(separators, " ")
+    .trim()
+
+private fun normalizeAddress(address: String): String = normalize(address.replace(barangayIdentifier, "587A"))
+
+private fun isValidName(value: String): Boolean =
+    nameCharacters.matches(value) && value.codePoints().filter { Character.isLetter(it) }.count() >= 2
+
+private fun parseScreeningAge(input: String): Int? = input.trim().toIntOrNull()?.takeIf { it in 1..120 }
+
+internal fun requiresGuardian(age: String): Boolean = parseScreeningAge(age)?.let { it in 15..17 } == true
+
+private fun invalid(field: ScreeningField, details: String) =
+    ScreeningResult(ScreeningStatus.INVALID, details, invalidField = field)
+
+internal fun screenApplicant(input: ApplicantInput): ScreeningResult {
+    if (!isValidName(input.firstName.trim())) {
+        return invalid(ScreeningField.FIRST_NAME, "Enter a first name with at least two letters.")
+    }
+    if (!isValidName(input.lastName.trim())) {
+        return invalid(ScreeningField.LAST_NAME, "Enter a last name with at least two letters.")
+    }
+    val age = parseScreeningAge(input.age)
+        ?: return invalid(ScreeningField.AGE, "Enter a whole-number age from 1 to 120.")
+    val address = input.address.trim()
+    if (address.isEmpty()) {
+        return invalid(ScreeningField.ADDRESS, "Enter your residential address.")
+    }
+    if (gradeLevels.indexOf(input.gradeLevel) <= 0) {
+        return invalid(ScreeningField.GRADE, "Select your grade or year level.")
+    }
+    if (requiresGuardian(input.age) && !isValidName(input.guardianName.trim())) {
+        return invalid(ScreeningField.GUARDIAN, "Enter your parent or guardian's full name.")
+    }
+    if (!input.privacyAcknowledged) {
+        return invalid(ScreeningField.PRIVACY, "Read and acknowledge the Data Privacy Notice.")
+    }
+
+    if (age < 15) {
+        return ScreeningResult(
+            ScreeningStatus.REJECTED, "Applicants must be at least 15 years old.",
+            rejectionReason = RejectionReason.MINIMUM_AGE
+        )
+    }
+    if (!barangayIdentifier.containsMatchIn(address)) {
+        return ScreeningResult(
+            ScreeningStatus.REJECTED, "The address must include Barangay 587-A.",
+            rejectionReason = RejectionReason.RESIDENCY
+        )
+    }
+
+    val fullName = normalize(input.fullName())
+    val normalizedAddress = normalizeAddress(address)
+    val matchedSample = sampleResidents.any {
+        normalize(it.fullName) == fullName && normalizeAddress(it.address) == normalizedAddress
+    }
+    val residencyDetails = if (matchedSample) {
+        "Residency screening passed. Matched a fictional resident record."
+    } else {
+        "Address screening passed. No sample match. Additional residency verification is required."
+    }
+    if (requiresGuardian(input.age)) {
+        return ScreeningResult(
+            ScreeningStatus.CONSENT_REQUIRED,
+            "Guardian consent is required before approval.\n$residencyDetails"
+        )
+    }
+    if (!matchedSample) {
+        return ScreeningResult(ScreeningStatus.PENDING_VERIFICATION, residencyDetails)
+    }
+    return ScreeningResult(ScreeningStatus.PASSED, "$residencyDetails\nPending final verification.")
+}
+
+internal class RegistrationScreening {
+    var result: ScreeningResult? = null
+        private set
+
+    fun check(input: ApplicantInput): ScreeningResult = screenApplicant(input).also { result = it }
+
+    fun invalidate() {
+        result = null
+    }
+
+    fun requestAppeal(explanation: String = ""): ScreeningResult? {
+        val rejected = result?.takeIf { it.status == ScreeningStatus.REJECTED } ?: return null
+        val minimumAge = rejected.rejectionReason == RejectionReason.MINIMUM_AGE
+        return ScreeningResult(
+            ScreeningStatus.APPEAL_REQUESTED,
+            if (minimumAge) "Pending review. The minimum age requirement still applies." else "Pending review.",
+            appealExplanation = if (minimumAge) "" else explanation.trim().take(200)
+        ).also { result = it }
+    }
+}

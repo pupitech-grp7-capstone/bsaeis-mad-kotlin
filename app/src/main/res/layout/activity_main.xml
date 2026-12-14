@@ -5,9 +5,10 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F4F6FA"
-    android:clipToPadding="false"
+    android:background="@color/bsaeis_background"
+    android:clipToPadding="true"
     android:fillViewport="true"
+    android:focusableInTouchMode="true"
     tools:context=".MainActivity">
 
     <LinearLayout
@@ -20,261 +21,264 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_header_card"
+            android:layout_marginBottom="10dp"
+            android:background="@color/white"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="8dp">
 
-            <TextView
+            <ImageView
                 android:id="@+id/tvAppTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:letterSpacing="0.04"
-                android:text="BSAEIS"
-                android:textColor="#FFFFFF"
-                android:textSize="28sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Barangay 587-A Scholarship &amp; Eligibility System"
-                android:textColor="#EFF4FF"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Zone 58, District VI, Sta. Mesa, Manila 1016"
-                android:textColor="#C7D9FF"
-                android:textSize="12sp" />
+                android:adjustViewBounds="true"
+                android:contentDescription="@string/bsaeis_logo_description"
+                android:maxHeight="124dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/bsaeis_logo" />
         </LinearLayout>
 
-        <!-- Section 1: Feature 1 — Residency & Minor Consent Pre-Screening -->
+        <!-- Section 1: Feature 1 — Registration & Eligibility -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
             android:background="@drawable/bg_section_card"
+            android:importantForAutofill="noExcludeDescendants"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="14dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:letterSpacing="0.05"
-                android:text="FEATURE 1"
-                android:textColor="#1E58C8"
-                android:textSize="12sp"
+                android:text="Registration &amp; Eligibility"
+                android:textColor="@color/bsaeis_navy"
+                android:textSize="20sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Residency &amp; Minor Consent Pre-Screening"
-                android:textColor="#0F172A"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Verifies Barangay 587-A residency, minimum age (15+), and parent/guardian consent for minors (15–17)."
+                android:layout_marginBottom="10dp"
+                android:text="Enter your details to check your eligibility."
                 android:textColor="#475569"
-                android:textSize="12sp" />
+                android:textSize="14sp" />
 
-            <View
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="10dp"
-                android:layout_marginBottom="12dp"
-                android:background="#E2E8F0" />
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/RegistrationLabel"
+                        android:labelFor="@id/etFirstName"
+                        android:text="First Name" />
+
+                    <EditText
+                        android:id="@+id/etFirstName"
+                        style="@style/RegistrationEdit"
+                        android:inputType="textPersonName|textCapWords" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/RegistrationLabel"
+                        android:labelFor="@id/etMiddleName"
+                        android:text="Middle Name (optional)" />
+
+                    <EditText
+                        android:id="@+id/etMiddleName"
+                        style="@style/RegistrationEdit"
+                        android:inputType="textPersonName|textCapWords" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/RegistrationLabel"
+                        android:labelFor="@id/etLastName"
+                        android:text="Last Name" />
+
+                    <EditText
+                        android:id="@+id/etLastName"
+                        style="@style/RegistrationEdit"
+                        android:inputType="textPersonName|textCapWords" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/RegistrationLabel"
+                        android:labelFor="@id/etSuffix"
+                        android:text="Name Suffix (optional)" />
+
+                    <Spinner
+                        android:id="@+id/etSuffix"
+                        style="@style/RegistrationField"
+                        android:spinnerMode="dropdown" />
+                </LinearLayout>
+            </LinearLayout>
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
-                android:text="Applicant Full Name *"
-                android:textColor="#334155"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <EditText
-                android:id="@+id/etFullName"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_input_field"
-                android:hint="Full Name (e.g., Juan Dela Cruz)"
-                android:inputType="textPersonName"
-                android:minHeight="48dp"
-                android:paddingStart="14dp"
-                android:paddingTop="12dp"
-                android:paddingEnd="14dp"
-                android:paddingBottom="12dp"
-                android:textColor="#0F172A"
-                android:textColorHint="#64748B"
-                android:textSize="15sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
-                android:text="Name Suffix (Optional)"
-                android:textColor="#334155"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <EditText
-                android:id="@+id/etSuffix"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_input_field"
-                android:hint="Suffix (Jr., Sr., II, III, IV, V - Optional)"
-                android:inputType="textPersonName"
-                android:minHeight="48dp"
-                android:paddingStart="14dp"
-                android:paddingTop="12dp"
-                android:paddingEnd="14dp"
-                android:paddingBottom="12dp"
-                android:textColor="#0F172A"
-                android:textColorHint="#64748B"
-                android:textSize="15sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
-                android:text="Applicant Age *"
-                android:textColor="#334155"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                style="@style/RegistrationLabel"
+                android:labelFor="@id/etAge"
+                android:text="Age" />
 
             <EditText
                 android:id="@+id/etAge"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_input_field"
-                android:hint="Age (1 - 120; min. 15 to apply)"
-                android:inputType="number"
-                android:minHeight="48dp"
-                android:paddingStart="14dp"
-                android:paddingTop="12dp"
-                android:paddingEnd="14dp"
-                android:paddingBottom="12dp"
-                android:textColor="#0F172A"
-                android:textColorHint="#64748B"
-                android:textSize="15sp" />
+                style="@style/RegistrationEdit"
+                android:inputType="number" />
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
-                android:text="Residential Address *"
-                android:textColor="#334155"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                style="@style/RegistrationLabel"
+                android:labelFor="@id/etAddress"
+                android:text="Residential Address" />
 
             <EditText
                 android:id="@+id/etAddress"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_input_field"
-                android:hint="Barangay Address (e.g., Brgy. 587-A, Sta. Mesa, Manila)"
-                android:inputType="textPostalAddress"
-                android:minHeight="48dp"
-                android:paddingStart="14dp"
-                android:paddingTop="12dp"
-                android:paddingEnd="14dp"
-                android:paddingBottom="12dp"
-                android:textColor="#0F172A"
-                android:textColorHint="#64748B"
-                android:textSize="15sp" />
+                style="@style/RegistrationEdit"
+                android:inputType="textPostalAddress|textCapWords" />
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
-                android:text="Grade / Year Level *"
-                android:textColor="#334155"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                style="@style/RegistrationLabel"
+                android:labelFor="@id/etEducationalLevel"
+                android:text="Grade / Year Level" />
 
-            <EditText
+            <Spinner
                 android:id="@+id/etEducationalLevel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_input_field"
-                android:hint="e.g., Grade 11, Grade 12, 1st–5th Year College, Vocational / TVET"
-                android:inputType="text"
-                android:minHeight="48dp"
-                android:paddingStart="14dp"
-                android:paddingTop="12dp"
-                android:paddingEnd="14dp"
-                android:paddingBottom="12dp"
-                android:textColor="#0F172A"
-                android:textColorHint="#64748B"
-                android:textSize="15sp" />
+                style="@style/RegistrationField"
+                android:spinnerMode="dropdown" />
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
-                android:text="Parent / Guardian Full Name"
-                android:textColor="#334155"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:id="@+id/tvRegistrationGradeError"
+                style="@style/RegistrationLabel"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/registration_rejection"
+                android:visibility="gone" />
 
-            <EditText
-                android:id="@+id/etGuardianName"
+            <LinearLayout
+                android:id="@+id/registrationGuardianFields"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:background="@drawable/bg_input_field"
-                android:hint="Parent / Guardian Full Name (Required if 15–17; else N/A)"
-                android:inputType="textPersonName"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/RegistrationLabel"
+                    android:labelFor="@id/etGuardianName"
+                    android:text="Parent / Guardian Full Name (required)" />
+
+                <EditText
+                    android:id="@+id/etGuardianName"
+                    style="@style/RegistrationEdit"
+                    android:inputType="textPersonName|textCapWords" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnRegistrationPrivacy"
+                style="?attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:minHeight="48dp"
-                android:paddingStart="14dp"
-                android:paddingTop="12dp"
-                android:paddingEnd="14dp"
-                android:paddingBottom="12dp"
-                android:textColor="#0F172A"
-                android:textColorHint="#64748B"
-                android:textSize="15sp" />
+                android:text="Read Data Privacy Notice"
+                android:textAllCaps="false"
+                android:textColor="@color/registration_info"
+                android:textSize="14sp" />
+
+            <CheckBox
+                android:id="@+id/cbRegistrationPrivacy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:enabled="false"
+                android:minHeight="48dp"
+                android:saveEnabled="false"
+                android:text="I acknowledge the Data Privacy Notice"
+                android:textColor="#334155"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvRegistrationPrivacyError"
+                style="@style/RegistrationLabel"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/registration_rejection"
+                android:visibility="gone" />
 
             <Button
                 android:id="@+id/btnScreenApplicant"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:backgroundTint="#1E58C8"
+                android:layout_marginTop="4dp"
+                android:backgroundTint="@color/bsaeis_blue"
                 android:minHeight="48dp"
-                android:text="Screen Applicant"
+                android:text="Check Eligibility"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
-                android:textSize="15sp"
-                android:textStyle="bold"
+                android:textSize="16sp"
                 app:cornerRadius="12dp" />
 
-            <TextView
-                android:id="@+id/tvScreeningOutput"
+            <LinearLayout
+                android:id="@+id/registrationResult"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
                 android:background="@drawable/bg_output_box"
-                android:lineSpacingExtra="3dp"
-                android:padding="14dp"
-                android:text="Screening result will appear here..."
-                android:textColor="#1E40AF"
-                android:textSize="14sp" />
+                android:orientation="vertical"
+                android:padding="12dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvScreeningOutput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:textColor="@color/registration_info"
+                    android:textSize="16sp" />
+
+                <Button
+                    android:id="@+id/btnRegistrationAppeal"
+                    style="?attr/borderlessButtonStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="Request Appeal"
+                    android:textAllCaps="false"
+                    android:textColor="@color/registration_info"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Section 2: Feature 2 — Scholarship Matcher & GWA Converter -->
@@ -291,7 +295,7 @@
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.05"
                 android:text="FEATURE 2"
-                android:textColor="#1E58C8"
+                android:textColor="@color/bsaeis_blue"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -300,7 +304,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Scholarship Matcher &amp; GWA Converter"
-                android:textColor="#0F172A"
+                android:textColor="@color/bsaeis_navy"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -341,7 +345,7 @@
                 android:paddingTop="12dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="12dp"
-                android:textColor="#0F172A"
+                android:textColor="@color/bsaeis_navy"
                 android:textColorHint="#64748B"
                 android:textSize="15sp" />
 
@@ -367,7 +371,7 @@
                 android:paddingTop="12dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="12dp"
-                android:textColor="#0F172A"
+                android:textColor="@color/bsaeis_navy"
                 android:textColorHint="#64748B"
                 android:textSize="15sp" />
 
@@ -393,7 +397,7 @@
                 android:paddingTop="12dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="12dp"
-                android:textColor="#0F172A"
+                android:textColor="@color/bsaeis_navy"
                 android:textColorHint="#64748B"
                 android:textSize="15sp" />
 
@@ -419,7 +423,7 @@
                 android:paddingTop="12dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="12dp"
-                android:textColor="#0F172A"
+                android:textColor="@color/bsaeis_navy"
                 android:textColorHint="#64748B"
                 android:textSize="15sp" />
 
@@ -445,7 +449,7 @@
                 android:paddingTop="12dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="12dp"
-                android:textColor="#0F172A"
+                android:textColor="@color/bsaeis_navy"
                 android:textColorHint="#64748B"
                 android:textSize="15sp" />
 
@@ -454,7 +458,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                android:backgroundTint="#1E58C8"
+                android:backgroundTint="@color/bsaeis_blue"
                 android:minHeight="48dp"
                 android:text="Match Scholarships"
                 android:textAllCaps="false"
@@ -489,7 +493,7 @@
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.05"
                 android:text="FEATURE 3"
-                android:textColor="#1E58C8"
+                android:textColor="@color/bsaeis_blue"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -498,7 +502,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Administrative Decision &amp; Slot Tracker"
-                android:textColor="#0F172A"
+                android:textColor="@color/bsaeis_navy"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -539,7 +543,7 @@
                 android:paddingTop="12dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="12dp"
-                android:textColor="#0F172A"
+                android:textColor="@color/bsaeis_navy"
                 android:textColorHint="#64748B"
                 android:textSize="15sp" />
 
@@ -565,7 +569,7 @@
                 android:paddingTop="12dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="12dp"
-                android:textColor="#0F172A"
+                android:textColor="@color/bsaeis_navy"
                 android:textColorHint="#64748B"
                 android:textSize="15sp" />
 
@@ -591,7 +595,7 @@
                 android:paddingTop="12dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="12dp"
-                android:textColor="#0F172A"
+                android:textColor="@color/bsaeis_navy"
                 android:textColorHint="#64748B"
                 android:textSize="15sp" />
 
@@ -617,7 +621,7 @@
                 android:paddingTop="12dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="12dp"
-                android:textColor="#0F172A"
+                android:textColor="@color/bsaeis_navy"
                 android:textColorHint="#64748B"
                 android:textSize="15sp" />
 
@@ -643,7 +647,7 @@
                 android:paddingTop="12dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="12dp"
-                android:textColor="#0F172A"
+                android:textColor="@color/bsaeis_navy"
                 android:textColorHint="#64748B"
                 android:textSize="15sp" />
 
@@ -670,7 +674,7 @@
                 android:paddingTop="12dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="12dp"
-                android:textColor="#0F172A"
+                android:textColor="@color/bsaeis_navy"
                 android:textColorHint="#64748B"
                 android:textSize="15sp" />
 
@@ -679,7 +683,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                android:backgroundTint="#1E58C8"
+                android:backgroundTint="@color/bsaeis_blue"
                 android:minHeight="48dp"
                 android:text="Record Decision"
                 android:textAllCaps="false"
