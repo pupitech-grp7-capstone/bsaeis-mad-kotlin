@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
+import android.text.method.TextKeyListener
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -22,7 +23,11 @@ import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 
-internal class RegistrationForm(private val activity: MainActivity, savedState: Bundle?) {
+internal class RegistrationForm(
+    private val activity: MainActivity,
+    savedState: Bundle?,
+    private val onScholarshipAccessChanged: (Boolean) -> Unit
+) {
     private val screening = RegistrationScreening()
     private val scroll = activity.findViewById<ScrollView>(R.id.main)
     private val firstName = activity.findViewById<EditText>(R.id.etFirstName)
@@ -42,10 +47,13 @@ internal class RegistrationForm(private val activity: MainActivity, savedState: 
     private val resultText = activity.findViewById<TextView>(R.id.tvScreeningOutput)
     private val appealButton = activity.findViewById<Button>(R.id.btnRegistrationAppeal)
 
-    val status: ScreeningStatus?
-        get() = screening.result?.status
+    val status: ScreeningStatus
+        get() = screening.status
 
     init {
+        // Keep the numeric keyboard without stripping invalid characters from pasted ages.
+        age.keyListener = TextKeyListener.getInstance()
+        age.setRawInputType(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED)
         setupDropdown(suffix, nameSuffixes)
         setupDropdown(grade, gradeLevels)
 
@@ -53,7 +61,11 @@ internal class RegistrationForm(private val activity: MainActivity, savedState: 
             field.doAfterTextChanged {
                 field.error = null
                 if (field == age) {
-                    guardianFields.isVisible = requiresGuardian(age.text.toString())
+                    val ageInput = age.text.toString()
+                    guardianFields.isVisible = requiresGuardian(ageInput)
+                    if ((ageInput.trim().toIntOrNull() ?: 0) >= 18 && guardian.text.isNotEmpty()) {
+                        guardian.text.clear()
+                    }
                 }
                 invalidateResult()
             }
@@ -100,21 +112,34 @@ internal class RegistrationForm(private val activity: MainActivity, savedState: 
         screening.invalidate()
         resultCard.isVisible = false
         appealButton.isVisible = false
+        onScholarshipAccessChanged(false)
     }
 
-    private fun checkEligibility() {
-        val input = ApplicantInput(
+    fun canAccessScholarships(): Boolean {
+        val allowed = screening.canAccessScholarships(currentInput())
+        if (!allowed && status == ScreeningStatus.VERIFIED) invalidateResult()
+        return allowed
+    }
+
+    private fun currentInput(): ApplicantInput {
+        val ageInput = age.text.toString()
+        return ApplicantInput(
             firstName = firstName.text.toString(),
             middleName = middleName.text.toString(),
             lastName = lastName.text.toString(),
             suffix = suffix.selectedItem?.toString().orEmpty(),
-            age = age.text.toString(),
+            age = ageInput,
             address = address.text.toString(),
             gradeLevel = grade.selectedItem?.toString().orEmpty(),
-            guardianName = if (guardianFields.isVisible) guardian.text.toString() else "",
+            guardianName = if (requiresGuardian(ageInput)) guardian.text.toString() else "",
             privacyAcknowledged = privacyCheckbox.isEnabled && privacyCheckbox.isChecked
         )
+    }
+
+    private fun checkEligibility() {
+        val input = currentInput()
         val result = screening.check(input)
+        onScholarshipAccessChanged(screening.canAccessScholarships(input))
         if (result.invalidField != null) {
             resultCard.isVisible = false
             appealButton.isVisible = false
@@ -152,13 +177,20 @@ internal class RegistrationForm(private val activity: MainActivity, savedState: 
 
     private fun showResult(result: ScreeningResult) {
         val color = when (result.status) {
-            ScreeningStatus.PASSED -> R.color.registration_success
-            ScreeningStatus.CONSENT_REQUIRED, ScreeningStatus.PENDING_VERIFICATION -> R.color.registration_pending
+            ScreeningStatus.VERIFIED -> R.color.registration_success
+            ScreeningStatus.PENDING_VERIFICATION -> R.color.registration_pending
             ScreeningStatus.REJECTED -> R.color.registration_rejection
             else -> R.color.registration_info
         }
         resultText.setTextColor(activity.getColor(color))
-        resultText.text = "${result.status.label}\n${result.details}"
+        resultText.text = buildString {
+            appendLine(result.status.label)
+            append(result.details)
+            if (result.signedConsentRequired) {
+                appendLine()
+                append(activity.getString(R.string.registration_signed_consent_required))
+            }
+        }
         appealButton.isVisible = result.status == ScreeningStatus.REJECTED
         resultCard.isVisible = true
         resultCard.doOnLayout {
@@ -223,7 +255,10 @@ internal class RegistrationForm(private val activity: MainActivity, savedState: 
             null
         }
         dialog.setPositiveButton("Submit Request") { _, _ ->
-            screening.requestAppeal(explanation?.text?.toString().orEmpty())?.let(::showResult)
+            screening.requestAppeal(explanation?.text?.toString().orEmpty())?.let { result ->
+                onScholarshipAccessChanged(false)
+                showResult(result)
+            }
         }.show()
     }
 

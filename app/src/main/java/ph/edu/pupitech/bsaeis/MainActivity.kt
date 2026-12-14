@@ -1,6 +1,7 @@
 package ph.edu.pupitech.bsaeis
 
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -8,13 +9,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 
 class MainActivity : AppCompatActivity() {
     private lateinit var registrationForm: RegistrationForm
 
-    // A pre-screening status for the team's future approval workflow.
-    internal val registrationStatus: ScreeningStatus?
+    internal val registrationStatus: ScreeningStatus
         get() = registrationForm.status
+
+    internal fun canAccessScholarships(): Boolean = registrationForm.canAccessScholarships()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,9 +33,20 @@ class MainActivity : AppCompatActivity() {
         }
 
         // FEATURE 1
-        registrationForm = RegistrationForm(this, savedInstanceState)
+        registrationForm = RegistrationForm(this, savedInstanceState, ::updateScholarshipAccess)
 
         // FEATURE 2
+        updateScholarshipAccess(false)
+        findViewById<Button>(R.id.btnMatchScholarships).setOnClickListener {
+            if (!canAccessScholarships()) {
+                updateScholarshipAccess(false)
+                return@setOnClickListener
+            }
+            // The Feature 2 developer can connect the matcher after this access check.
+            val output = findViewById<TextView>(R.id.tvMatcherOutput)
+            output.setText(R.string.scholarship_matcher_unavailable)
+            output.isVisible = true
+        }
 
         // FEATURE 3
         val etEvaluatorRole = findViewById<EditText>(R.id.etEvaluatorRole)
@@ -192,6 +206,17 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         registrationForm.savePrivacyState(outState)
+    }
+
+    private fun updateScholarshipAccess(unlocked: Boolean) {
+        findViewById<View>(R.id.scholarshipMatcherForm).isVisible = unlocked
+        findViewById<TextView>(R.id.tvMatcherLocked).isVisible = !unlocked
+        findViewById<Button>(R.id.btnMatchScholarships).isEnabled = unlocked
+        if (!unlocked) {
+            val output = findViewById<TextView>(R.id.tvMatcherOutput)
+            output.text = ""
+            output.isVisible = false
+        }
     }
 
     private fun normalizeRole(rawRole: String): String {
