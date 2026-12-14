@@ -328,14 +328,15 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <EditText
+            <AutoCompleteTextView
                 android:id="@+id/etScale"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
                 android:background="@drawable/bg_input_field"
-                android:hint="College (GWA 1.00–5.00) or Percentage (60–100)"
-                android:inputType="text"
+                android:hint="Select grading scale"
+                android:inputType="none"
+                android:focusable="false"
                 android:minHeight="48dp"
                 android:paddingStart="14dp"
                 android:paddingTop="12dp"
@@ -406,14 +407,15 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <EditText
+            <AutoCompleteTextView
                 android:id="@+id/etFundingFilter"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
                 android:background="@drawable/bg_input_field"
-                android:hint="All, Barangay, City, National, or Private"
-                android:inputType="text"
+                android:hint="Select funding source"
+                android:inputType="none"
+                android:focusable="false"
                 android:minHeight="48dp"
                 android:paddingStart="14dp"
                 android:paddingTop="12dp"
@@ -432,14 +434,15 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <EditText
+            <AutoCompleteTextView
                 android:id="@+id/etBeneficiaryClass"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
                 android:background="@drawable/bg_input_field"
-                android:hint="Ordinary Resident, 4Ps Beneficiary, Indigent, Solo Parent Dependent, PWD"
-                android:inputType="text"
+                android:hint="Select beneficiary class"
+                android:inputType="none"
+                android:focusable="false"
                 android:minHeight="48dp"
                 android:paddingStart="14dp"
                 android:paddingTop="12dp"
