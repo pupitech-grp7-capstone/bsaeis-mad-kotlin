@@ -1,16 +1,11 @@
 package ph.edu.pupitech.bsaeis
 
-import java.util.Locale
-
 const val SCALE_COLLEGE = "College (1.00-5.00)"
 const val SCALE_HIGH_SCHOOL = "High School (60-100%)"
 
-data class Scholarship(
-    val name: String,
-    val fundingType: String,
-    val eligibleBeneficiaryClasses: List<String>,
-    val minimumPercentage: Double,
-    val maximumIncome: Double
+data class ScreeningResult(
+    val isEligible: Boolean,
+    val outputMessage: String
 )
 
 data class GradeValidation(
@@ -24,84 +19,100 @@ data class IncomeValidation(
     val error: String?
 )
 
-val sampleScholarships = listOf(
-    Scholarship(
-        name = "Barangay Scholars Program",
-        fundingType = "Barangay-Managed",
-        eligibleBeneficiaryClasses = listOf(
-            "Ordinary Resident",
-            "4Ps Beneficiary",
-            "Indigent",
-            "Solo Parent",
-            "Others"
-        ),
-        minimumPercentage = 80.0,
-        maximumIncome = 30000.0
-    ),
-    Scholarship(
-        name = "City Scholars Program",
-        fundingType = "City",
-        eligibleBeneficiaryClasses = listOf(
-            "Ordinary Resident",
-            "4Ps Beneficiary",
-            "Indigent",
-            "Solo Parent",
-            "Others"
-        ),
-        minimumPercentage = 80.0,
-        maximumIncome = 30000.0
-    ),
-    Scholarship(
-        name = "National Scholars Program",
-        fundingType = "National",
-        eligibleBeneficiaryClasses = listOf(
-            "Ordinary Resident",
-            "4Ps Beneficiary",
-            "Indigent",
-            "Solo Parent",
-            "Others"
-        ),
-        minimumPercentage = 80.0,
-        maximumIncome = 30000.0
-    ),
-    Scholarship(
-        name = "Private Scholars Program",
-        fundingType = "Private",
-        eligibleBeneficiaryClasses = listOf(
-            "Ordinary Resident",
-            "4Ps Beneficiary",
-            "Indigent",
-            "Solo Parent",
-            "Others"
-        ),
-        minimumPercentage = 80.0,
-        maximumIncome = 30000.0
-    )
-)
+fun screenApplicant(
+    fullName: String,
+    suffix: String,
+    ageInput: String,
+    address: String,
+    educationalLevel: String,
+    guardianName: String
+): ScreeningResult {
+    val cleanFullName = fullName.trim()
+    if (cleanFullName.isEmpty()) {
+        return ScreeningResult(false, "Validation Error: Please enter applicant full name.")
+    }
+
+    val cleanAgeText = ageInput.trim()
+    if (cleanAgeText.isEmpty()) {
+        return ScreeningResult(false, "Validation Error: Please enter applicant age.")
+    }
+    val age = cleanAgeText.toIntOrNull()
+    if (age == null || age !in 1..120) {
+        return ScreeningResult(false, "Validation Error: Age must be a valid number between 1 and 120.")
+    }
+    if (age < 15) {
+        return ScreeningResult(
+            false,
+            "Ineligible (Age Rule): Applicant must be at least 15 years old to apply for Barangay scholarships."
+        )
+    }
+
+    val cleanAddress = address.trim()
+    if (cleanAddress.isEmpty()) {
+        return ScreeningResult(false, "Validation Error: Please enter residential address.")
+    }
+    val isBarangayResident = cleanAddress.lowercase().let {
+        it.contains("587-a") || it.contains("587a") || it.contains("587 a") || it.contains("587")
+    }
+    if (!isBarangayResident) {
+        return ScreeningResult(
+            false,
+            "Ineligible (Residency Rule): Applicant must be a verified resident of Barangay 587-A."
+        )
+    }
+
+    val cleanLevel = educationalLevel.trim()
+    if (cleanLevel.isEmpty()) {
+        return ScreeningResult(false, "Validation Error: Please enter grade or year level.")
+    }
+
+    val cleanGuardian = guardianName.trim()
+    val isMinor = age in 15..17
+    if (isMinor && (cleanGuardian.isEmpty() || cleanGuardian.equals("N/A", ignoreCase = true))) {
+        return ScreeningResult(
+            false,
+            "Ineligible (Minor Consent Rule): Parent or Guardian full name is required for minor applicants aged 15–17."
+        )
+    }
+
+    val formattedName = if (suffix.trim().isNotEmpty()) "$cleanFullName ${suffix.trim()}" else cleanFullName
+    val guardianDisplay = if (isMinor) cleanGuardian else "Not required (Adult)"
+
+    val message = buildString {
+        appendLine("Status: Pre-Screening Passed")
+        appendLine("Applicant: $formattedName")
+        appendLine("Age: $age | Residency: Verified (Barangay 587-A)")
+        appendLine("Educational Level: $cleanLevel")
+        appendLine("Parent/Guardian Consent: $guardianDisplay")
+        append("Pre-Screening Recommendation: Eligible to proceed to Feature 2 (Scholarship Matcher).")
+    }
+
+    return ScreeningResult(true, message)
+}
 
 fun validateGrade(scaleInput: String, gradeInput: String): GradeValidation {
     val scale = scaleInput.trim()
     if (scale.isEmpty()) {
-        return GradeValidation("", 0.0, "Please select a grading scale.")
+        return GradeValidation("", 0.0, "Validation Error: Enter a grading scale: College or Percentage.")
     }
 
     val normalizedScale = when {
-        scale.equals(SCALE_COLLEGE, ignoreCase = true) -> SCALE_COLLEGE
-        scale.equals(SCALE_HIGH_SCHOOL, ignoreCase = true) -> SCALE_HIGH_SCHOOL
+        scale.contains("college", ignoreCase = true) || scale.equals(SCALE_COLLEGE, ignoreCase = true) -> SCALE_COLLEGE
+        scale.contains("percentage", ignoreCase = true) || scale.contains("high school", ignoreCase = true) || scale.equals(SCALE_HIGH_SCHOOL, ignoreCase = true) -> SCALE_HIGH_SCHOOL
         else -> ""
     }
     if (normalizedScale.isEmpty()) {
-        return GradeValidation("", 0.0, "Please select a grading scale.")
+        return GradeValidation("", 0.0, "Validation Error: Grading scale must be College or Percentage.")
     }
 
     val gradeText = gradeInput.trim()
     if (gradeText.isEmpty()) {
-        return GradeValidation(normalizedScale, 0.0, "Please enter a grade.")
+        return GradeValidation(normalizedScale, 0.0, "Validation Error: Enter a grade.")
     }
 
     val grade = gradeText.toDoubleOrNull()
     if (grade == null || !grade.isFinite()) {
-        return GradeValidation(normalizedScale, 0.0, "Grade must be a valid number.")
+        return GradeValidation(normalizedScale, 0.0, "Validation Error: Grade must be a valid number.")
     }
 
     val inRange = if (normalizedScale == SCALE_COLLEGE) {
@@ -118,7 +129,7 @@ fun validateGrade(scaleInput: String, gradeInput: String): GradeValidation {
         return GradeValidation(
             normalizedScale,
             grade,
-            "Grade must be from $range."
+            "Validation Error: Grade must be from $range."
         )
     }
 
@@ -126,7 +137,7 @@ fun validateGrade(scaleInput: String, gradeInput: String): GradeValidation {
 }
 
 fun convertToPercentage(scale: String, grade: Double): Double {
-    return if (scale.equals(SCALE_COLLEGE, ignoreCase = true)) {
+    return if (scale.contains("college", ignoreCase = true) || scale.equals(SCALE_COLLEGE, ignoreCase = true)) {
         when {
             grade <= 1.25 -> 98.0
             grade <= 1.50 -> 92.0
@@ -153,118 +164,16 @@ fun convertToPercentage(scale: String, grade: Double): Double {
 fun validateIncome(incomeInput: String): IncomeValidation {
     val incomeText = incomeInput.trim()
     if (incomeText.isEmpty()) {
-        return IncomeValidation(0.0, "Please enter monthly household income.")
+        return IncomeValidation(0.0, "Validation Error: Enter monthly household income.")
     }
 
     val income = incomeText.toDoubleOrNull()
     if (income == null || !income.isFinite()) {
-        return IncomeValidation(0.0, "Income must be a valid number.")
+        return IncomeValidation(0.0, "Validation Error: Income must be a valid number.")
     }
     if (income < 0.0) {
-        return IncomeValidation(income, "Income cannot be negative.")
+        return IncomeValidation(income, "Validation Error: Income cannot be negative.")
     }
 
     return IncomeValidation(income, null)
-}
-
-fun normalizeFundingFilter(fundingInput: String): String? {
-    val funding = fundingInput.trim()
-    if (funding.isEmpty()) {
-        return "All"
-    }
-
-    return when {
-        funding.equals("All", ignoreCase = true) -> "All"
-        funding.equals("Barangay", ignoreCase = true) -> "Barangay"
-        funding.equals("City", ignoreCase = true) -> "City"
-        funding.equals("National", ignoreCase = true) -> "National"
-        funding.equals("Private", ignoreCase = true) -> "Private"
-        else -> null
-    }
-}
-
-fun validateBeneficiaryClass(
-    beneficiaryInput: String,
-    othersSelected: Boolean
-): String? {
-    val beneficiary = beneficiaryInput.trim()
-    if (beneficiary.isEmpty()) {
-        return if (othersSelected) {
-            "Please specify your beneficiary class."
-        } else {
-            "Please select a beneficiary class."
-        }
-    }
-
-    return null
-}
-
-fun filterScholarships(
-    scholarships: List<Scholarship>,
-    percentage: Double,
-    income: Double,
-    fundingFilter: String,
-    beneficiaryClass: String,
-    othersSelected: Boolean = false
-): List<Scholarship> {
-    val normalizedFunding = normalizeFundingFilter(fundingFilter) ?: ""
-    val fundingType = if (normalizedFunding == "Barangay") {
-        "Barangay-Managed"
-    } else {
-        normalizedFunding
-    }
-
-    return scholarships.filter { scholarship ->
-        val fundingMatches = normalizedFunding == "All" ||
-            scholarship.fundingType.equals(fundingType, ignoreCase = true)
-        val beneficiaryMatches = if (othersSelected) {
-            scholarship.eligibleBeneficiaryClasses.any {
-                it.equals("Others", ignoreCase = true)
-            }
-        } else {
-            scholarship.eligibleBeneficiaryClasses.any {
-                it.equals(beneficiaryClass, ignoreCase = true)
-            }
-        }
-        val gradeMatches = percentage >= scholarship.minimumPercentage
-        val incomeMatches = income <= scholarship.maximumIncome
-
-        fundingMatches && beneficiaryMatches && gradeMatches && incomeMatches
-    }
-}
-
-fun buildMatcherOutput(
-    matches: List<Scholarship>,
-    percentage: Double,
-    scale: String,
-    fundingFilter: String,
-    beneficiaryClass: String,
-    othersSelected: Boolean = false
-): String {
-    val percentageText = String.format(Locale.US, "%.2f", percentage)
-    val beneficiaryText = if (othersSelected) {
-        "Others ($beneficiaryClass)"
-    } else {
-        beneficiaryClass
-    }
-
-    return buildString {
-        appendLine("Converted Percentage: $percentageText%")
-        appendLine("Scale: $scale")
-        appendLine("Funding: $fundingFilter")
-        appendLine("Beneficiary: $beneficiaryText")
-        if (matches.isEmpty()) {
-            appendLine("No scholarships match this profile.")
-            appendLine("Suggestion: Try another funding source.")
-        } else {
-            appendLine("Matching Scholarships:")
-            matches.forEach { scholarship ->
-                appendLine("- ${scholarship.name} (${scholarship.fundingType})")
-                appendLine(
-                    "  Reason: Grade meets the minimum and income is within the scholarship limit."
-                )
-            }
-        }
-        append("Advisory only: This result is guidance and not a final approval.")
-    }
 }
