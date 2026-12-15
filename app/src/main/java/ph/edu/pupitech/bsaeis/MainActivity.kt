@@ -302,6 +302,7 @@ class MainActivity : AppCompatActivity() {
                         appendLine("Evaluator: $evaluatorInput | Final Decider: $deciderInput")
                         appendLine("Remaining Slots: $remainingSlots -> $updatedSlots$slotWarning")
                         appendLine("Remarks: $remarksText")
+                        appendLine()
                         append("Barangay Hall Instructions: Please visit the Barangay 587-A Hall Scholarship Desk with your valid ID, Certificate of Registration/Enrollment, and this approval notice to finalize your grant endorsement.")
                     }
                 }
@@ -393,6 +394,7 @@ class MainActivity : AppCompatActivity() {
                     appendLine("  Reason: Grade meets the minimum and income is within the scholarship limit.")
                 }
             }
+            appendLine()
             append("Advisory only: This result is guidance and not a final approval.")
         }
     }

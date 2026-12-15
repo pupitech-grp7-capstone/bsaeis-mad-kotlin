@@ -1,11 +1,15 @@
 package ph.edu.pupitech.bsaeis
 
 import android.graphics.Rect
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.method.TextKeyListener
+import android.text.style.StyleSpan
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -35,7 +39,6 @@ internal class RegistrationForm(
     private val lastName = activity.findViewById<EditText>(R.id.etLastName)
     private val suffix = activity.findViewById<Spinner>(R.id.etSuffix)
     private val age = activity.findViewById<EditText>(R.id.etAge)
-    private val residency = activity.findViewById<Spinner>(R.id.spResidency)
     private val address = activity.findViewById<EditText>(R.id.etAddress)
     private val grade = activity.findViewById<Spinner>(R.id.etEducationalLevel)
     private val gradeError = activity.findViewById<TextView>(R.id.tvRegistrationGradeError)
@@ -57,7 +60,6 @@ internal class RegistrationForm(
         age.keyListener = TextKeyListener.getInstance()
         age.setRawInputType(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED)
         setupDropdown(suffix, nameSuffixes)
-        setupDropdown(residency, residencyOptions)
         setupDropdown(grade, gradeLevels)
 
         for (field in listOf(firstName, middleName, lastName, age, address, guardian)) {
@@ -141,8 +143,7 @@ internal class RegistrationForm(
             address = address.text.toString(),
             gradeLevel = grade.selectedItem?.toString().orEmpty(),
             guardianName = if (requiresGuardian(ageInput)) guardian.text.toString() else "",
-            privacyAcknowledged = privacyReviewed && privacyCheckbox.isChecked,
-            isBarangay587AResident = residency.selectedItemPosition == 0
+            privacyAcknowledged = privacyReviewed && privacyCheckbox.isChecked
         )
     }
 
@@ -180,8 +181,15 @@ internal class RegistrationForm(
                 privacyCheckbox
             }
         }
+        // Show readable inline feedback in the result card instead of floating EditText tooltip popups.
+        resultText.setTextColor(activity.getColor(R.color.registration_rejection))
+        val title = ScreeningStatus.INVALID.label
+        resultText.text = SpannableStringBuilder("$title\n\n$message").apply {
+            setSpan(StyleSpan(Typeface.BOLD), 0, title.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        appealButton.isVisible = false
+        resultCard.isVisible = true
         target.requestFocus()
-        if (target is EditText) target.error = message
         target.requestRectangleOnScreen(Rect(0, 0, target.width, target.height))
     }
 
@@ -193,9 +201,9 @@ internal class RegistrationForm(
             else -> R.color.registration_info
         }
         resultText.setTextColor(activity.getColor(color))
-        resultText.text = buildString {
-            appendLine(result.status.label)
-            append(result.details)
+        val title = result.status.label
+        resultText.text = SpannableStringBuilder("$title\n\n${result.details}").apply {
+            setSpan(StyleSpan(Typeface.BOLD), 0, title.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         appealButton.isVisible = result.status == ScreeningStatus.REJECTED
         resultCard.isVisible = true

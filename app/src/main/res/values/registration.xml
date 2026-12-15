@@ -34,9 +34,9 @@
     <color name="registration_info">#1E40AF</color>
 
     <string name="registration_privacy_title">Data Privacy Notice</string>
-    <string name="registration_privacy_reviewed">Mark as reviewed</string>
+    <string name="registration_privacy_reviewed">I Agree &amp; Continue</string>
     <string name="registration_signed_consent_required">Signed parent or guardian consent is required upon Barangay endorsement.</string>
-    <string name="scholarship_matcher_locked">Complete Feature 1 (eligible Brgy. 587-A applicant) to unlock scholarship matching.</string>
+    <string name="scholarship_matcher_locked">Complete Eligibility Check above to unlock Scholarship Matcher.</string>
     <string name="scholarship_matcher_unavailable">Scholarship matching is unavailable in this build.</string>
-    <string name="registration_privacy_notice">This classroom prototype uses the details you enter to screen scholarship eligibility for Barangay 587-A, Sta. Mesa, Manila.\n\nIt uses your name, age, residential address, educational level, and guardian information (if aged 15–17) solely to evaluate pre-screening rules during this session.\n\nYour applicant details and any appeal explanation are used only in this session. The prototype does not permanently store or transmit them. Use fictional details for the demonstration.\n\nAcknowledging this notice confirms that you have read it. Applicants aged 15–17 still need signed parent or guardian consent upon Barangay endorsement.</string>
+    <string name="registration_privacy_notice">Barangay 587-A collects your name, age, street address, grade or year level, and parent/guardian name (for applicants aged 15–17) solely to check your eligibility for Barangay scholarship programs.\n\nYour information is used only for this eligibility check and is not shared with third parties.\n\nApplicants aged 15–17 must submit signed parent or guardian consent at the Barangay Hall upon endorsement.</string>
 </resources>

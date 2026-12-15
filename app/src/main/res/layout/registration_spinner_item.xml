@@ -5,9 +5,12 @@
     android:drawableEnd="@android:drawable/arrow_down_float"
     android:drawablePadding="4dp"
     android:drawableTint="@color/registration_info"
+    android:ellipsize="end"
     android:gravity="center_vertical"
+    android:maxLines="1"
     android:minHeight="48dp"
     android:paddingStart="12dp"
     android:paddingEnd="12dp"
+    android:singleLine="true"
     android:textColor="@color/bsaeis_navy"
-    android:textSize="16sp" />
+    android:textSize="15sp" />

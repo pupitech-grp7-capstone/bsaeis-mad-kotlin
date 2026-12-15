@@ -16,8 +16,7 @@ class ApplicantScreeningTest {
         address = "24 Sample Lane",
         gradeLevel = "Grade 12",
         guardianName = "",
-        privacyAcknowledged = true,
-        isBarangay587AResident = true
+        privacyAcknowledged = true
     )
 
     @Test
@@ -112,24 +111,22 @@ class ApplicantScreeningTest {
     }
 
     @Test
-    fun assumedBarangay587AResidencyAcceptsStreetOrBlankAndRejectsOutsideBarangay() {
-        for (street in listOf("", "134", "134 Old Sta. Mesa St.", "Brgy. 587-A")) {
+    fun requiredStreetAssumesBarangay587AAndRejectsBlankOrOtherBarangay() {
+        assertInvalid(ScreeningField.ADDRESS, sample.copy(address = ""))
+        assertInvalid(ScreeningField.ADDRESS, sample.copy(address = "   "))
+
+        for (street in listOf("134", "134 Old Sta. Mesa St.", "Brgy. 587-A")) {
             val registration = RegistrationScreening()
-            val input = sample.copy(address = street, isBarangay587AResident = true)
+            val input = sample.copy(address = street)
             val result = registration.check(input)
             assertEquals(street, ScreeningStatus.VERIFIED, result.status)
             assertTrue(registration.canAccessScholarships(input))
             assertTrue(result.details.contains("587-A"))
         }
 
-        val outsideSelection = sample.copy(isBarangay587AResident = false)
-        val outsideResult = screenApplicant(outsideSelection)
-        assertEquals(ScreeningStatus.REJECTED, outsideResult.status)
-        assertEquals(RejectionReason.RESIDENCY, outsideResult.rejectionReason)
-
         for (otherBarangay in listOf("Brgy. 588", "Barangay 600", "Brgy 587-B")) {
             val registration = RegistrationScreening()
-            val input = sample.copy(address = otherBarangay, isBarangay587AResident = true)
+            val input = sample.copy(address = otherBarangay)
             val result = registration.check(input)
             assertEquals(otherBarangay, ScreeningStatus.REJECTED, result.status)
             assertEquals(RejectionReason.RESIDENCY, result.rejectionReason)
@@ -154,7 +151,7 @@ class ApplicantScreeningTest {
         )
         val ana = sample.copy(
             firstName = "Ana", lastName = "Reyes", age = "19",
-            address = "Brgy. 588", gradeLevel = "1st Year College", isBarangay587AResident = false
+            address = "Brgy. 588", gradeLevel = "1st Year College"
         )
 
         val minor = registration.check(juan)
@@ -192,7 +189,7 @@ class ApplicantScreeningTest {
         assertNull(registration.requestAppeal())
         registration.check(sample)
         assertNull(registration.requestAppeal())
-        val rejectedApplicant = sample.copy(isBarangay587AResident = false)
+        val rejectedApplicant = sample.copy(address = "Brgy. 588")
         registration.check(rejectedApplicant)
         val appeal = registration.requestAppeal("  Address typed incorrectly.  ")
         assertEquals(ScreeningStatus.APPEAL_REQUESTED, appeal?.status)
@@ -221,7 +218,7 @@ class ApplicantScreeningTest {
         assertEquals(ScreeningStatus.VERIFIED, verified.status)
         assertTrue(registration.canAccessScholarships(sample))
         repeat(5) { assertEquals(verified, registration.check(sample)) }
-        assertFalse(registration.canAccessScholarships(sample.copy(isBarangay587AResident = false)))
+        assertFalse(registration.canAccessScholarships(sample.copy(address = "Brgy. 588")))
         assertFalse(registration.canAccessScholarships(sample.copy(age = "17")))
         assertFalse(registration.canAccessScholarships(sample.copy(privacyAcknowledged = false)))
         assertFalse(registration.canAccessScholarships(sample.copy(gradeLevel = "Grade 11")))

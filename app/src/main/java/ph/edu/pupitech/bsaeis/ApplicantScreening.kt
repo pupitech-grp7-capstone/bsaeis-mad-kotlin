@@ -6,18 +6,14 @@ internal val gradeLevels = listOf(
     "1st Year College", "2nd Year College", "3rd Year College",
     "4th Year College", "5th Year College", "Vocational / TESDA"
 )
-internal val residencyOptions = listOf(
-    "Barangay 587-A (Zone 58, Sta. Mesa, Manila)",
-    "Outside Barangay 587-A (Other Barangay)"
-)
 
 internal enum class ScreeningStatus(val label: String) {
     NOT_SCREENED("Not Yet Screened"),
-    INVALID("Check your details"),
-    REJECTED("Rejected (Appealable)"),
+    INVALID("Please Check Your Details"),
+    REJECTED("Not Eligible (Appealable)"),
     PENDING_VERIFICATION("Pending Verification"),
-    VERIFIED("Pre-Screening Passed"),
-    APPEAL_REQUESTED("Appeal Requested");
+    VERIFIED("Eligible to Proceed"),
+    APPEAL_REQUESTED("Appeal Recorded");
 
     fun allowsScholarshipAccess(): Boolean =
         this == VERIFIED || this == PENDING_VERIFICATION
@@ -44,8 +40,7 @@ internal data class ApplicantInput(
     val address: String,
     val gradeLevel: String,
     val guardianName: String,
-    val privacyAcknowledged: Boolean,
-    val isBarangay587AResident: Boolean = true
+    val privacyAcknowledged: Boolean
 ) {
     fun fullName(): String {
         val optionalSuffix = suffix.trim().takeUnless { it == nameSuffixes.first() }.orEmpty()
@@ -87,6 +82,9 @@ internal fun screenApplicant(input: ApplicantInput): ScreeningResult {
         ?: return invalid(ScreeningField.AGE, "Enter a whole-number age from 1 to 120.")
     val isMinor = age in 15..17
     val streetAddress = input.address.trim()
+    if (streetAddress.isEmpty()) {
+        return invalid(ScreeningField.ADDRESS, "Enter your House No. / Street address.")
+    }
     if (gradeLevels.indexOf(input.gradeLevel) <= 0) {
         return invalid(ScreeningField.GRADE, "Select your grade or year level.")
     }
@@ -102,38 +100,39 @@ internal fun screenApplicant(input: ApplicantInput): ScreeningResult {
     if (age < 15) {
         return ScreeningResult(
             ScreeningStatus.REJECTED,
-            "Applicant: $fullName\nReason: Applicants must be at least 15 years old to apply for Barangay 587-A scholarships.\nScholarship Matcher: Locked",
+            "Applicant: $fullName\n\nReason: Applicants must be at least 15 years old to apply for Barangay 587-A scholarships.\n\nScholarship Matcher remains locked.",
             rejectionReason = RejectionReason.MINIMUM_AGE
         )
     }
 
     val mentionsOtherBarangay = explicitBarangayMention.containsMatchIn(streetAddress) &&
         !barangay587AIdentifier.containsMatchIn(streetAddress)
-    if (!input.isBarangay587AResident || mentionsOtherBarangay) {
+    if (mentionsOtherBarangay) {
         return ScreeningResult(
             ScreeningStatus.REJECTED,
-            "Applicant: $fullName\nReason: Only verified residents of Barangay 587-A are eligible.\nScholarship Matcher: Locked",
+            "Applicant: $fullName\n\nReason: This program is only for verified residents of Barangay 587-A.\n\nScholarship Matcher remains locked.",
             rejectionReason = RejectionReason.RESIDENCY
         )
     }
 
-    val addressDisplay = when {
-        streetAddress.isEmpty() -> "Barangay 587-A, Sta. Mesa, Manila"
-        barangay587AIdentifier.containsMatchIn(streetAddress) -> streetAddress
-        else -> "$streetAddress, Brgy. 587-A, Sta. Mesa, Manila"
+    val addressDisplay = if (barangay587AIdentifier.containsMatchIn(streetAddress)) {
+        streetAddress
+    } else {
+        "$streetAddress, Brgy. 587-A, Sta. Mesa, Manila"
     }
     val consentLine = if (isMinor) {
-        "Guardian: ${input.guardianName.trim()} (Signed consent required upon endorsement)"
+        "Parent/Guardian: ${input.guardianName.trim()} (Signed consent required at Barangay Hall)"
     } else {
-        "Adult (No parent/guardian consent required)"
+        "Adult applicant (No guardian consent needed)"
     }
 
     val summary = buildString {
         appendLine("Applicant: $fullName")
-        appendLine("Age: $age | Level: ${input.gradeLevel}")
-        appendLine("Residency: Verified ($addressDisplay)")
+        appendLine("Age & Level: $age yrs old • ${input.gradeLevel}")
+        appendLine("Address: $addressDisplay")
         appendLine("Consent: $consentLine")
-        append("Next Step: Scholarship Matcher (Feature 2) is now unlocked below.")
+        appendLine()
+        append("You can now use the Scholarship Matcher below.")
     }
 
     return ScreeningResult(

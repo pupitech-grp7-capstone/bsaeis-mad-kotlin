@@ -76,7 +76,7 @@ class RegistrationFormTest {
             }
             onView(withId(R.id.btnScreenApplicant)).perform(scrollWithinForm, click())
             onView(withId(R.id.tvScreeningOutput))
-                .check(matches(withText(containsString("Signed consent required upon endorsement"))))
+                .check(matches(withText(containsString("Signed consent required at Barangay Hall"))))
             scenario.onActivity { activity ->
                 assertEquals(ScreeningStatus.VERIFIED, activity.registrationStatus)
                 assertTrue(activity.canAccessScholarships())
@@ -90,7 +90,7 @@ class RegistrationFormTest {
             onView(withId(R.id.btnScreenApplicant)).perform(scrollWithinForm, click())
             onView(withId(R.id.tvScreeningOutput))
                 .perform(scrollWithinForm)
-                .check(matches(withText(containsString("Pre-Screening Passed"))))
+                .check(matches(withText(containsString("Eligible to Proceed"))))
             scenario.onActivity { activity ->
                 val scroll = activity.findViewById<ScrollView>(R.id.main)
                 val insets = requireNotNull(ViewCompat.getRootWindowInsets(scroll))
@@ -102,12 +102,12 @@ class RegistrationFormTest {
                 matcherButton.performClick()
                 assertTrue(matcherOutput.text.isNotEmpty())
 
-                activity.findViewById<Spinner>(R.id.spResidency).setSelection(1)
+                activity.findViewById<EditText>(R.id.etAddress).setText("Brgy. 588")
             }
             onView(withId(R.id.btnScreenApplicant)).perform(scrollWithinForm, click())
             onView(withId(R.id.btnRegistrationAppeal)).perform(scrollWithinForm, click())
             onView(withText("Submit Request")).perform(click())
-            onView(withId(R.id.tvScreeningOutput)).check(matches(withText(containsString("Appeal Requested"))))
+            onView(withId(R.id.tvScreeningOutput)).check(matches(withText(containsString("Appeal Recorded"))))
             onView(withId(R.id.btnRegistrationAppeal)).check(matches(not(isDisplayed())))
             scenario.onActivity {
                 assertEquals(ScreeningStatus.APPEAL_REQUESTED, it.registrationStatus)
@@ -143,7 +143,9 @@ class RegistrationFormTest {
                     assertEquals(input, age.text.toString())
                     screen.performClick()
                     assertEquals(ScreeningStatus.INVALID, activity.registrationStatus)
-                    assertTrue(age.error?.contains("whole-number age") == true)
+                    assertTrue(
+                        activity.findViewById<TextView>(R.id.tvScreeningOutput).text.contains("whole-number age")
+                    )
                     assertMatcherLocked(activity)
                 }
             }
