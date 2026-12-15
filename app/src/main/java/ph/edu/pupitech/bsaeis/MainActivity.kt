@@ -91,7 +91,12 @@ class MainActivity : AppCompatActivity() {
         val spFundingFilter = findViewById<Spinner>(R.id.etFundingFilter)
         val spBeneficiaryClass = findViewById<Spinner>(R.id.etBeneficiaryClass)
         val btnMatchScholarships = findViewById<Button>(R.id.btnMatchScholarships)
+        val matcherResultCard = findViewById<View>(R.id.matcherResultCard)
         val tvMatcherOutput = findViewById<TextView>(R.id.tvMatcherOutput)
+        val tvMatcherMessage = findViewById<TextView>(R.id.tvMatcherMessage)
+        val matcherDetailsRows = findViewById<View>(R.id.matcherDetailsRows)
+        val tvMatcherPercentage = findViewById<TextView>(R.id.tvMatcherPercentage)
+        val tvMatcherPrograms = findViewById<TextView>(R.id.tvMatcherPrograms)
 
         bindSpinner(spScale, listOf(SCALE_COLLEGE, "High School / Percentage (60-100%)"))
         bindSpinner(spFundingFilter, listOf("All", "Barangay-Managed", "External"))
@@ -102,13 +107,20 @@ class MainActivity : AppCompatActivity() {
 
         updateScholarshipAccess(canAccessScholarships())
 
+        fun showMatcherError(message: String) {
+            matcherResultCard.isVisible = true
+            tvMatcherOutput.setTextColor(getColor(R.color.registration_rejection))
+            tvMatcherOutput.text = "Please Check Your Details"
+            tvMatcherMessage.text = message.removePrefix("Validation Error: ")
+            tvMatcherMessage.isVisible = true
+            matcherDetailsRows.isVisible = false
+        }
+
         btnMatchScholarships.setOnClickListener {
             if (!canAccessScholarships()) {
                 updateScholarshipAccess(false)
                 return@setOnClickListener
             }
-
-            tvMatcherOutput.isVisible = true
 
             val scaleInput = spScale.selectedItem?.toString().orEmpty().trim()
             val gradeInput = etGrade.text.toString().trim()
@@ -118,21 +130,21 @@ class MainActivity : AppCompatActivity() {
 
             val gradeValidation = validateGrade(scaleInput, gradeInput)
             if (gradeValidation.error != null) {
-                tvMatcherOutput.text = gradeValidation.error
+                showMatcherError(gradeValidation.error)
                 return@setOnClickListener
             }
 
             val income = incomeInput.toDoubleOrNull()
             if (incomeInput.isEmpty()) {
-                tvMatcherOutput.text = "Validation Error: Enter monthly household income."
+                showMatcherError("Enter monthly household income.")
                 return@setOnClickListener
             }
             if (income == null || !income.isFinite()) {
-                tvMatcherOutput.text = "Validation Error: Income must be a valid number."
+                showMatcherError("Income must be a valid number.")
                 return@setOnClickListener
             }
             if (income < 0.0) {
-                tvMatcherOutput.text = "Validation Error: Income cannot be negative."
+                showMatcherError("Income cannot be negative.")
                 return@setOnClickListener
             }
 
@@ -141,15 +153,13 @@ class MainActivity : AppCompatActivity() {
                 "barangay", "barangay-managed" -> "Barangay-Managed"
                 "external" -> "External"
                 else -> {
-                    tvMatcherOutput.text =
-                        "Validation Error: Funding filter must be Barangay-Managed, External, or All/blank."
+                    showMatcherError("Funding filter must be Barangay-Managed, External, or All.")
                     return@setOnClickListener
                 }
             }
 
             if (beneficiaryClassInput.isEmpty()) {
-                tvMatcherOutput.text =
-                    "Validation Error: Enter a beneficiary classification."
+                showMatcherError("Select a beneficiary classification.")
                 return@setOnClickListener
             }
 
@@ -164,7 +174,24 @@ class MainActivity : AppCompatActivity() {
                 fundingFilter,
                 beneficiaryClassInput
             )
-            tvMatcherOutput.text = buildMatcherOutput(matches, percentage)
+            val percentageText = String.format(Locale.US, "%.2f%%", percentage)
+
+            matcherResultCard.isVisible = true
+            matcherDetailsRows.isVisible = true
+            tvMatcherMessage.isVisible = false
+            tvMatcherPercentage.text = percentageText
+
+            if (matches.isEmpty()) {
+                tvMatcherOutput.setTextColor(getColor(R.color.registration_pending))
+                tvMatcherOutput.text = "No Matching Scholarships"
+                tvMatcherPrograms.text = "No scholarships match this profile. Try selecting All for the funding filter or check another classification."
+            } else {
+                tvMatcherOutput.setTextColor(getColor(R.color.registration_success))
+                tvMatcherOutput.text = "${matches.size} Matching Scholarship${if (matches.size > 1) "s" else ""}"
+                tvMatcherPrograms.text = matches.joinToString("\n\n") { scholarship ->
+                    "• ${scholarship.name} (${scholarship.fundingType})\n  Grade meets the minimum and income is within the limit."
+                }
+            }
         }
 
         // FEATURE 3
@@ -176,6 +203,13 @@ class MainActivity : AppCompatActivity() {
         val etRemarks = findViewById<EditText>(R.id.etRemarks)
         val btnRecordDecision = findViewById<Button>(R.id.btnRecordDecision)
         val tvDecisionOutput = findViewById<TextView>(R.id.tvDecisionOutput)
+        val tvDecisionMessage = findViewById<TextView>(R.id.tvDecisionMessage)
+        val decisionDetailsRows = findViewById<View>(R.id.decisionDetailsRows)
+        val tvDecisionOfficials = findViewById<TextView>(R.id.tvDecisionOfficials)
+        val tvDecisionSlots = findViewById<TextView>(R.id.tvDecisionSlots)
+        val tvDecisionRemarksLabel = findViewById<TextView>(R.id.tvDecisionRemarksLabel)
+        val tvDecisionRemarks = findViewById<TextView>(R.id.tvDecisionRemarks)
+        val decisionInstructionsGroup = findViewById<View>(R.id.decisionInstructionsGroup)
 
         bindSpinner(
             spEvaluatorRole,
@@ -187,6 +221,14 @@ class MainActivity : AppCompatActivity() {
         )
         bindSpinner(spDecision, listOf("Approve", "Waitlist", "Reject", "Withdraw"))
         bindSpinner(spActiveAward, listOf("No", "Yes"))
+
+        fun showDecisionBlocked(title: String, message: String) {
+            tvDecisionOutput.setTextColor(getColor(R.color.registration_rejection))
+            tvDecisionOutput.text = title
+            tvDecisionMessage.text = message
+            tvDecisionMessage.isVisible = true
+            decisionDetailsRows.isVisible = false
+        }
 
         btnRecordDecision.setOnClickListener {
             val evaluatorInput = spEvaluatorRole.selectedItem?.toString().orEmpty().trim()
@@ -202,15 +244,19 @@ class MainActivity : AppCompatActivity() {
                 decisionInput.isEmpty() ||
                 activeAwardInput.isEmpty()
             ) {
-                tvDecisionOutput.text =
-                    "Validation Error: Please fill in Evaluator Role, Decider Role, Remaining Slots, Decision, and Active Award status."
+                showDecisionBlocked(
+                    "Validation Error",
+                    "Please enter Remaining Scholarship Slots before recording a decision."
+                )
                 return@setOnClickListener
             }
 
             val remainingSlots = slotsInput.toIntOrNull()
             if (remainingSlots == null || remainingSlots < 0) {
-                tvDecisionOutput.text =
-                    "Blocked: Remaining slots must be a non-negative whole number (0 or greater)."
+                showDecisionBlocked(
+                    "Invalid Slot Count",
+                    "Remaining slots must be a non-negative whole number (0 or greater)."
+                )
                 return@setOnClickListener
             }
 
@@ -218,38 +264,50 @@ class MainActivity : AppCompatActivity() {
             val deciderRole = normalizeRole(deciderInput)
 
             if (deciderRole == "super admin") {
-                tvDecisionOutput.text =
-                    "Blocked (4-Role Rule): Super Admin is restricted to technical recovery and cannot issue final scholarship decisions.\nRemaining Slots: $remainingSlots"
+                showDecisionBlocked(
+                    "Action Not Permitted",
+                    "Super Admin is restricted to technical recovery and cannot issue final scholarship decisions. Remaining slots stay at $remainingSlots."
+                )
                 return@setOnClickListener
             }
 
             if (deciderRole == "secretary") {
-                tvDecisionOutput.text =
-                    "Blocked (4-Role Rule): Barangay Secretary may only evaluate and recommend; only the Barangay Chairman can issue the final decision.\nRemaining Slots: $remainingSlots"
+                showDecisionBlocked(
+                    "Action Not Permitted",
+                    "Barangay Secretary may only evaluate and recommend; only the Barangay Chairman can issue the final decision. Remaining slots stay at $remainingSlots."
+                )
                 return@setOnClickListener
             }
 
             if (deciderRole != "chairman") {
-                tvDecisionOutput.text =
-                    "Blocked (4-Role Rule): Unrecognized or unauthorized decider role '$deciderInput'. Only the Barangay Chairman may issue the final decision.\nRemaining Slots: $remainingSlots"
+                showDecisionBlocked(
+                    "Action Not Permitted",
+                    "Only the Barangay Chairman may issue the final decision. Remaining slots stay at $remainingSlots."
+                )
                 return@setOnClickListener
             }
 
             if (evaluatorRole == "super admin") {
-                tvDecisionOutput.text =
-                    "Blocked (4-Role Rule): Super Admin cannot evaluate or recommend scholarship applications.\nRemaining Slots: $remainingSlots"
+                showDecisionBlocked(
+                    "Action Not Permitted",
+                    "Super Admin cannot evaluate or recommend scholarship applications. Remaining slots stay at $remainingSlots."
+                )
                 return@setOnClickListener
             }
 
             if (evaluatorRole == deciderRole) {
-                tvDecisionOutput.text =
-                    "Blocked (Separation of Duties): The same official ($deciderInput) cannot both evaluate and issue the final decision.\nRemaining Slots: $remainingSlots"
+                showDecisionBlocked(
+                    "Separation of Duties",
+                    "The same official ($deciderInput) cannot both evaluate and issue the final decision. Remaining slots stay at $remainingSlots."
+                )
                 return@setOnClickListener
             }
 
             if (evaluatorRole != "secretary") {
-                tvDecisionOutput.text =
-                    "Blocked (4-Role Rule): Evaluator must be the Barangay Secretary.\nRemaining Slots: $remainingSlots"
+                showDecisionBlocked(
+                    "Action Not Permitted",
+                    "Evaluator must be the Barangay Secretary. Remaining slots stay at $remainingSlots."
+                )
                 return@setOnClickListener
             }
 
@@ -257,8 +315,10 @@ class MainActivity : AppCompatActivity() {
                 "yes", "y", "true", "1" -> true
                 "no", "n", "false", "0" -> false
                 else -> {
-                    tvDecisionOutput.text =
-                        "Validation Error: Active Approved Scholarship must be 'Yes' or 'No'."
+                    showDecisionBlocked(
+                        "Validation Error",
+                        "Active Approved Scholarship must be Yes or No."
+                    )
                     return@setOnClickListener
                 }
             }
@@ -269,8 +329,10 @@ class MainActivity : AppCompatActivity() {
                 "reject", "rejected" -> "Reject"
                 "withdraw", "withdrawn" -> "Withdraw"
                 else -> {
-                    tvDecisionOutput.text =
-                        "Validation Error: Decision must be Approve, Waitlist, Reject, or Withdraw."
+                    showDecisionBlocked(
+                        "Validation Error",
+                        "Decision must be Approve, Waitlist, Reject, or Withdraw."
+                    )
                     return@setOnClickListener
                 }
             }
@@ -278,57 +340,78 @@ class MainActivity : AppCompatActivity() {
             when (normalizedDecision) {
                 "Approve" -> {
                     if (hasActiveAward) {
-                        tvDecisionOutput.text =
-                            "Blocked (Single-Award Guard): Applicant already has an active approved scholarship. Duplicate approvals are not permitted.\nRemaining Slots: $remainingSlots"
+                        showDecisionBlocked(
+                            "Duplicate Award Blocked",
+                            "Applicant already has an active approved scholarship. Duplicate approvals are not permitted. Remaining slots stay at $remainingSlots."
+                        )
                         return@setOnClickListener
                     }
                     if (remainingSlots == 0) {
-                        tvDecisionOutput.text =
-                            "Blocked (Slot Quota): No remaining scholarship slots available (0)."
+                        showDecisionBlocked(
+                            "No Slots Available",
+                            "There are 0 remaining scholarship slots available."
+                        )
                         return@setOnClickListener
                     }
 
                     val updatedSlots = remainingSlots - 1
                     etRemainingSlots.setText(updatedSlots.toString())
-                    val slotWarning = if (updatedSlots == 0) {
-                        "\nWARNING: Scholarship slots have now reached 0."
+                    val slotText = if (updatedSlots == 0) {
+                        "$remainingSlots → 0 (All scholarship slots filled)"
                     } else {
-                        ""
+                        "$remainingSlots → $updatedSlots"
                     }
-                    val remarksText = if (remarksInput.isEmpty()) "None" else remarksInput
 
-                    tvDecisionOutput.text = buildString {
-                        appendLine("Status: Approved")
-                        appendLine("Evaluator: $evaluatorInput | Final Decider: $deciderInput")
-                        appendLine("Remaining Slots: $remainingSlots -> $updatedSlots$slotWarning")
-                        appendLine("Remarks: $remarksText")
-                        appendLine()
-                        append("Barangay Hall Instructions: Please visit the Barangay 587-A Hall Scholarship Desk with your valid ID, Certificate of Registration/Enrollment, and this approval notice to finalize your grant endorsement.")
-                    }
+                    tvDecisionOutput.setTextColor(getColor(R.color.registration_success))
+                    tvDecisionOutput.text = "Application Approved"
+                    tvDecisionMessage.isVisible = false
+                    decisionDetailsRows.isVisible = true
+                    tvDecisionOfficials.text = "Evaluator: $evaluatorInput\nFinal Decider: $deciderInput"
+                    tvDecisionSlots.text = slotText
+                    tvDecisionRemarksLabel.text = "Remarks"
+                    tvDecisionRemarks.text = if (remarksInput.isEmpty()) "None" else remarksInput
+                    decisionInstructionsGroup.isVisible = true
                 }
 
                 "Withdraw" -> {
                     if (remarksInput.isEmpty()) {
-                        tvDecisionOutput.text =
-                            "Blocked (Withdrawal Rule): A withdrawal reason is required in Remarks before recording.\nRemaining Slots: $remainingSlots"
+                        showDecisionBlocked(
+                            "Withdrawal Reason Required",
+                            "Please enter a withdrawal reason in Remarks before recording. Remaining slots stay at $remainingSlots."
+                        )
                         return@setOnClickListener
                     }
-                    tvDecisionOutput.text = buildString {
-                        appendLine("Status: Withdrawn")
-                        appendLine("Evaluator: $evaluatorInput | Final Decider: $deciderInput")
-                        appendLine("Remaining Slots: $remainingSlots (unchanged)")
-                        append("Withdrawal Reason: $remarksInput")
-                    }
+                    tvDecisionOutput.setTextColor(getColor(R.color.registration_pending))
+                    tvDecisionOutput.text = "Application Withdrawn"
+                    tvDecisionMessage.isVisible = false
+                    decisionDetailsRows.isVisible = true
+                    tvDecisionOfficials.text = "Evaluator: $evaluatorInput\nFinal Decider: $deciderInput"
+                    tvDecisionSlots.text = "$remainingSlots (unchanged)"
+                    tvDecisionRemarksLabel.text = "Withdrawal Reason"
+                    tvDecisionRemarks.text = remarksInput
+                    decisionInstructionsGroup.isVisible = false
                 }
 
                 else -> {
-                    val remarksText = if (remarksInput.isEmpty()) "None" else remarksInput
-                    tvDecisionOutput.text = buildString {
-                        appendLine("Status: $normalizedDecision")
-                        appendLine("Evaluator: $evaluatorInput | Final Decider: $deciderInput")
-                        appendLine("Remaining Slots: $remainingSlots (unchanged)")
-                        append("Remarks: $remarksText")
+                    val statusColor = if (normalizedDecision == "Reject") {
+                        R.color.registration_rejection
+                    } else {
+                        R.color.registration_pending
                     }
+                    val statusLabel = if (normalizedDecision == "Reject") {
+                        "Application Rejected"
+                    } else {
+                        "Application Waitlisted"
+                    }
+                    tvDecisionOutput.setTextColor(getColor(statusColor))
+                    tvDecisionOutput.text = statusLabel
+                    tvDecisionMessage.isVisible = false
+                    decisionDetailsRows.isVisible = true
+                    tvDecisionOfficials.text = "Evaluator: $evaluatorInput\nFinal Decider: $deciderInput"
+                    tvDecisionSlots.text = "$remainingSlots (unchanged)"
+                    tvDecisionRemarksLabel.text = "Remarks"
+                    tvDecisionRemarks.text = if (remarksInput.isEmpty()) "None" else remarksInput
+                    decisionInstructionsGroup.isVisible = false
                 }
             }
         }
@@ -350,9 +433,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvMatcherLocked).isVisible = !unlocked
         findViewById<Button>(R.id.btnMatchScholarships).isEnabled = unlocked
         if (!unlocked) {
-            val output = findViewById<TextView>(R.id.tvMatcherOutput)
-            output.text = ""
-            output.isVisible = false
+            findViewById<View>(R.id.matcherResultCard).isVisible = false
+            findViewById<TextView>(R.id.tvMatcherOutput).text = ""
         }
     }
 
@@ -373,29 +455,6 @@ class MainActivity : AppCompatActivity() {
             val incomeMatches = income <= scholarship.maximumIncome
 
             fundingMatches && beneficiaryMatches && gradeMatches && incomeMatches
-        }
-    }
-
-    private fun buildMatcherOutput(
-        matches: List<Scholarship>,
-        percentage: Double
-    ): String {
-        val percentageText = String.format(Locale.US, "%.2f", percentage)
-
-        return buildString {
-            appendLine("Converted Percentage: $percentageText%")
-            if (matches.isEmpty()) {
-                appendLine("No scholarships match this profile.")
-                appendLine("Suggestion: Try All for the funding filter or another beneficiary classification.")
-            } else {
-                appendLine("Matching Scholarships:")
-                matches.forEach { scholarship ->
-                    appendLine("- ${scholarship.name} (${scholarship.fundingType})")
-                    appendLine("  Reason: Grade meets the minimum and income is within the scholarship limit.")
-                }
-            }
-            appendLine()
-            append("Advisory only: This result is guidance and not a final approval.")
         }
     }
 

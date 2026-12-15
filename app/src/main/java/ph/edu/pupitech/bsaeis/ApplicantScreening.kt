@@ -28,7 +28,11 @@ internal data class ScreeningResult(
     val invalidField: ScreeningField? = null,
     val rejectionReason: RejectionReason? = null,
     val appealExplanation: String = "",
-    val signedConsentRequired: Boolean = false
+    val signedConsentRequired: Boolean = false,
+    val applicantName: String = "",
+    val ageAndLevel: String = "",
+    val verifiedAddress: String = "",
+    val consentSummary: String = ""
 )
 
 internal data class ApplicantInput(
@@ -100,7 +104,7 @@ internal fun screenApplicant(input: ApplicantInput): ScreeningResult {
     if (age < 15) {
         return ScreeningResult(
             ScreeningStatus.REJECTED,
-            "Applicant: $fullName\n\nReason: Applicants must be at least 15 years old to apply for Barangay 587-A scholarships.\n\nScholarship Matcher remains locked.",
+            "Applicant: $fullName\n\nApplicants must be at least 15 years old to apply for Barangay 587-A scholarships.",
             rejectionReason = RejectionReason.MINIMUM_AGE
         )
     }
@@ -110,7 +114,7 @@ internal fun screenApplicant(input: ApplicantInput): ScreeningResult {
     if (mentionsOtherBarangay) {
         return ScreeningResult(
             ScreeningStatus.REJECTED,
-            "Applicant: $fullName\n\nReason: This program is only for verified residents of Barangay 587-A.\n\nScholarship Matcher remains locked.",
+            "Applicant: $fullName\n\nThis program is only for verified residents of Barangay 587-A.",
             rejectionReason = RejectionReason.RESIDENCY
         )
     }
@@ -120,6 +124,7 @@ internal fun screenApplicant(input: ApplicantInput): ScreeningResult {
     } else {
         "$streetAddress, Brgy. 587-A, Sta. Mesa, Manila"
     }
+    val ageAndLevel = "$age yrs old • ${input.gradeLevel}"
     val consentLine = if (isMinor) {
         "Parent/Guardian: ${input.guardianName.trim()} (Signed consent required at Barangay Hall)"
     } else {
@@ -128,17 +133,19 @@ internal fun screenApplicant(input: ApplicantInput): ScreeningResult {
 
     val summary = buildString {
         appendLine("Applicant: $fullName")
-        appendLine("Age & Level: $age yrs old • ${input.gradeLevel}")
+        appendLine("Age & Level: $ageAndLevel")
         appendLine("Address: $addressDisplay")
-        appendLine("Consent: $consentLine")
-        appendLine()
-        append("You can now use the Scholarship Matcher below.")
+        append("Consent: $consentLine")
     }
 
     return ScreeningResult(
         ScreeningStatus.VERIFIED,
         summary,
-        signedConsentRequired = isMinor
+        signedConsentRequired = isMinor,
+        applicantName = fullName,
+        ageAndLevel = ageAndLevel,
+        verifiedAddress = addressDisplay,
+        consentSummary = consentLine
     )
 }
 

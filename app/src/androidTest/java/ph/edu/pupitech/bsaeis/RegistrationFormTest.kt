@@ -75,7 +75,7 @@ class RegistrationFormTest {
                 it.findViewById<EditText>(R.id.etGuardianName).setText("Elena Dela Cruz")
             }
             onView(withId(R.id.btnScreenApplicant)).perform(scrollWithinForm, click())
-            onView(withId(R.id.tvScreeningOutput))
+            onView(withId(R.id.tvResultConsent))
                 .check(matches(withText(containsString("Signed consent required at Barangay Hall"))))
             scenario.onActivity { activity ->
                 assertEquals(ScreeningStatus.VERIFIED, activity.registrationStatus)
@@ -144,7 +144,7 @@ class RegistrationFormTest {
                     screen.performClick()
                     assertEquals(ScreeningStatus.INVALID, activity.registrationStatus)
                     assertTrue(
-                        activity.findViewById<TextView>(R.id.tvScreeningOutput).text.contains("whole-number age")
+                        activity.findViewById<TextView>(R.id.tvScreeningMessage).text.contains("whole-number age")
                     )
                     assertMatcherLocked(activity)
                 }

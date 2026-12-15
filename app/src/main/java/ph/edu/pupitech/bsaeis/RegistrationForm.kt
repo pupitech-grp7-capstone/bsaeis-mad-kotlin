@@ -1,15 +1,11 @@
 package ph.edu.pupitech.bsaeis
 
 import android.graphics.Rect
-import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
-import android.text.SpannableStringBuilder
-import android.text.Spanned
 import android.text.method.TextKeyListener
-import android.text.style.StyleSpan
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -48,6 +44,12 @@ internal class RegistrationForm(
     private val privacyError = activity.findViewById<TextView>(R.id.tvRegistrationPrivacyError)
     private val resultCard = activity.findViewById<View>(R.id.registrationResult)
     private val resultText = activity.findViewById<TextView>(R.id.tvScreeningOutput)
+    private val resultMessage = activity.findViewById<TextView>(R.id.tvScreeningMessage)
+    private val detailsRows = activity.findViewById<View>(R.id.registrationDetailsRows)
+    private val resultApplicant = activity.findViewById<TextView>(R.id.tvResultApplicant)
+    private val resultAgeLevel = activity.findViewById<TextView>(R.id.tvResultAgeLevel)
+    private val resultAddress = activity.findViewById<TextView>(R.id.tvResultAddress)
+    private val resultConsent = activity.findViewById<TextView>(R.id.tvResultConsent)
     private val appealButton = activity.findViewById<Button>(R.id.btnRegistrationAppeal)
 
     private var privacyReviewed = savedState?.getBoolean(PRIVACY_REVIEWED) == true
@@ -183,10 +185,10 @@ internal class RegistrationForm(
         }
         // Show readable inline feedback in the result card instead of floating EditText tooltip popups.
         resultText.setTextColor(activity.getColor(R.color.registration_rejection))
-        val title = ScreeningStatus.INVALID.label
-        resultText.text = SpannableStringBuilder("$title\n\n$message").apply {
-            setSpan(StyleSpan(Typeface.BOLD), 0, title.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
+        resultText.text = ScreeningStatus.INVALID.label
+        resultMessage.text = message
+        resultMessage.isVisible = true
+        detailsRows.isVisible = false
         appealButton.isVisible = false
         resultCard.isVisible = true
         target.requestFocus()
@@ -201,9 +203,17 @@ internal class RegistrationForm(
             else -> R.color.registration_info
         }
         resultText.setTextColor(activity.getColor(color))
-        val title = result.status.label
-        resultText.text = SpannableStringBuilder("$title\n\n${result.details}").apply {
-            setSpan(StyleSpan(Typeface.BOLD), 0, title.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        resultText.text = result.status.label
+        val showStructured = result.status == ScreeningStatus.VERIFIED && result.applicantName.isNotEmpty()
+        detailsRows.isVisible = showStructured
+        resultMessage.isVisible = !showStructured
+        if (showStructured) {
+            resultApplicant.text = result.applicantName
+            resultAgeLevel.text = result.ageAndLevel
+            resultAddress.text = result.verifiedAddress
+            resultConsent.text = result.consentSummary
+        } else {
+            resultMessage.text = result.details
         }
         appealButton.isVisible = result.status == ScreeningStatus.REJECTED
         resultCard.isVisible = true
