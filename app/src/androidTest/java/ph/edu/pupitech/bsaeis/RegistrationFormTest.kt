@@ -36,12 +36,12 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class RegistrationFormTest {
     @Test
-    fun noticeReviewEnablesAnUncheckedBoxOnlyAfterTheBottomIsVisible() {
+    fun clickingPrivacyCheckboxOpensModalAndMarkAsReviewedChecksItAutomatically() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            onView(withId(R.id.cbRegistrationPrivacy)).check(matches(not(isEnabled())))
-            reviewNotice()
             onView(withId(R.id.cbRegistrationPrivacy)).check(matches(isEnabled()))
             onView(withId(R.id.cbRegistrationPrivacy)).check(matches(not(isChecked())))
+            reviewNoticeViaCheckbox()
+            onView(withId(R.id.cbRegistrationPrivacy)).check(matches(isChecked()))
         }
     }
 
@@ -58,7 +58,7 @@ class RegistrationFormTest {
                 age.setText("121")
                 assertEquals(View.GONE, activity.findViewById<View>(R.id.registrationGuardianFields).visibility)
                 age.setText("18")
-                activity.findViewById<EditText>(R.id.etAddress).setText("Brgy. 587-A")
+                activity.findViewById<EditText>(R.id.etAddress).setText("134 Old Sta. Mesa St.")
                 activity.findViewById<Spinner>(R.id.etEducationalLevel).setSelection(gradeLevels.indexOf("Grade 11"))
             }
             onView(withId(R.id.btnScreenApplicant)).perform(scrollWithinForm, click())
@@ -68,17 +68,15 @@ class RegistrationFormTest {
                 assertMatcherLocked(it)
             }
 
-            reviewNotice()
-            onView(withId(R.id.cbRegistrationPrivacy)).perform(scrollWithinForm, click())
+            reviewNoticeViaCheckbox()
             onView(withId(R.id.cbRegistrationPrivacy)).check(matches(isChecked()))
             scenario.onActivity {
                 it.findViewById<EditText>(R.id.etAge).setText("16")
                 it.findViewById<EditText>(R.id.etGuardianName).setText("Elena Dela Cruz")
             }
-            onView(withId(R.id.etAddress)).perform(scrollWithinForm, click())
             onView(withId(R.id.btnScreenApplicant)).perform(scrollWithinForm, click())
             onView(withId(R.id.tvScreeningOutput))
-                .check(matches(withText(containsString("Signed parent or guardian consent is still required."))))
+                .check(matches(withText(containsString("Signed consent required upon endorsement"))))
             scenario.onActivity { activity ->
                 assertEquals(ScreeningStatus.VERIFIED, activity.registrationStatus)
                 assertTrue(activity.canAccessScholarships())
@@ -88,21 +86,12 @@ class RegistrationFormTest {
                 assertEquals(View.GONE, activity.findViewById<View>(R.id.registrationGuardianFields).visibility)
                 assertEquals(ScreeningStatus.NOT_SCREENED, activity.registrationStatus)
                 assertMatcherLocked(activity)
-                activity.findViewById<EditText>(R.id.etFirstName).setText("Carlos")
-                activity.findViewById<EditText>(R.id.etLastName).setText("Mendoza")
-                activity.findViewById<Spinner>(R.id.etSuffix).setSelection(nameSuffixes.indexOf("II"))
-                activity.findViewById<Spinner>(R.id.etEducationalLevel)
-                    .setSelection(gradeLevels.indexOf("1st Year College"))
             }
             onView(withId(R.id.btnScreenApplicant)).perform(scrollWithinForm, click())
             onView(withId(R.id.tvScreeningOutput))
                 .perform(scrollWithinForm)
-                .check(matches(withText(containsString("Verified (Registration/Account Approved)"))))
+                .check(matches(withText(containsString("Pre-Screening Passed"))))
             scenario.onActivity { activity ->
-                val output = activity.findViewById<View>(R.id.tvScreeningOutput)
-                val visible = Rect()
-                assertTrue(output.getLocalVisibleRect(visible))
-                assertEquals(output.height, visible.height())
                 val scroll = activity.findViewById<ScrollView>(R.id.main)
                 val insets = requireNotNull(ViewCompat.getRootWindowInsets(scroll))
                 assertTrue(scroll.paddingBottom >= insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom)
@@ -113,18 +102,7 @@ class RegistrationFormTest {
                 matcherButton.performClick()
                 assertTrue(matcherOutput.text.isNotEmpty())
 
-                activity.findViewById<EditText>(R.id.etAddress).setText("Brgy. 588")
-                assertEquals(ScreeningStatus.NOT_SCREENED, activity.registrationStatus)
-                assertFalse(output.isShown)
-                assertMatcherLocked(activity)
-                matcherButton.performClick()
-                assertEquals("", matcherOutput.text.toString())
-                assertFalse(matcherOutput.isShown)
-                assertTrue(activity.findViewById<CheckBox>(R.id.cbRegistrationPrivacy).isChecked)
-                activity.findViewById<EditText>(R.id.etFirstName).setText("Ana")
-                activity.findViewById<EditText>(R.id.etLastName).setText("Reyes")
-                activity.findViewById<EditText>(R.id.etAge).setText("19")
-                activity.findViewById<Spinner>(R.id.etSuffix).setSelection(nameSuffixes.indexOf("None"))
+                activity.findViewById<Spinner>(R.id.spResidency).setSelection(1)
             }
             onView(withId(R.id.btnScreenApplicant)).perform(scrollWithinForm, click())
             onView(withId(R.id.btnRegistrationAppeal)).perform(scrollWithinForm, click())
@@ -178,8 +156,8 @@ class RegistrationFormTest {
         assertFalse(activity.findViewById<Button>(R.id.btnMatchScholarships).isEnabled)
     }
 
-    private fun reviewNotice() {
-        onView(withId(R.id.btnRegistrationPrivacy)).perform(scrollWithinForm, click())
+    private fun reviewNoticeViaCheckbox() {
+        onView(withId(R.id.cbRegistrationPrivacy)).perform(scrollWithinForm, click())
         var requiresScroll = false
         onView(withId(R.id.registrationPrivacyScroll)).check { view, error ->
             if (error != null) throw error

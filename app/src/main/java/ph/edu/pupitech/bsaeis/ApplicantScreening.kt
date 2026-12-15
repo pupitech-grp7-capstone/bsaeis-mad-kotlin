@@ -1,13 +1,14 @@
 package ph.edu.pupitech.bsaeis
 
-import java.text.Normalizer
-import java.util.Locale
-
 internal val nameSuffixes = listOf("None", "Jr.", "Sr.", "II", "III", "IV", "V")
 internal val gradeLevels = listOf(
     "Select Grade / Year Level", "Grade 11", "Grade 12",
     "1st Year College", "2nd Year College", "3rd Year College",
     "4th Year College", "5th Year College", "Vocational / TESDA"
+)
+internal val residencyOptions = listOf(
+    "Barangay 587-A (Zone 58, Sta. Mesa, Manila)",
+    "Outside Barangay 587-A (Other Barangay)"
 )
 
 internal enum class ScreeningStatus(val label: String) {
@@ -15,8 +16,11 @@ internal enum class ScreeningStatus(val label: String) {
     INVALID("Check your details"),
     REJECTED("Rejected (Appealable)"),
     PENDING_VERIFICATION("Pending Verification"),
-    VERIFIED("Verified (Registration/Account Approved)"),
-    APPEAL_REQUESTED("Appeal Requested")
+    VERIFIED("Pre-Screening Passed"),
+    APPEAL_REQUESTED("Appeal Requested");
+
+    fun allowsScholarshipAccess(): Boolean =
+        this == VERIFIED || this == PENDING_VERIFICATION
 }
 
 internal enum class ScreeningField { FIRST_NAME, LAST_NAME, AGE, ADDRESS, GRADE, GUARDIAN, PRIVACY }
@@ -40,7 +44,8 @@ internal data class ApplicantInput(
     val address: String,
     val gradeLevel: String,
     val guardianName: String,
-    val privacyAcknowledged: Boolean
+    val privacyAcknowledged: Boolean,
+    val isBarangay587AResident: Boolean = true
 ) {
     fun fullName(): String {
         val optionalSuffix = suffix.trim().takeUnless { it == nameSuffixes.first() }.orEmpty()
@@ -51,32 +56,15 @@ internal data class ApplicantInput(
     }
 }
 
-private data class SampleResident(val fullName: String, val address: String)
-
-// Fictional residents, including the Section 4.5 presentation cases.
-private val sampleResidents = listOf(
-    SampleResident("Alex Demo Reyes Jr.", "12 Demo Lane, Brgy. 587-A"),
-    SampleResident("Mika Santos", "24 Sample Lane, Brgy. 587-A"),
-    SampleResident("Juan Dela Cruz Jr.", "Brgy. 587-A"),
-    SampleResident("Maria Santos", "Brgy. 587-A"),
-    SampleResident("Carlos Mendoza II", "Brgy. 587-A")
-)
-
-private val barangayIdentifier = Regex(
+private val barangay587AIdentifier = Regex(
     """(?<![\p{L}\p{N}_\p{Pd}])587\h*(?:\p{Pd}\h*)?A(?![\p{L}\p{N}_\p{Pd}])""",
     RegexOption.IGNORE_CASE
 )
+private val explicitBarangayMention = Regex(
+    """\b(?:brgy\.?|barangay)\s+[\p{L}\p{N}\p{Pd}]+""",
+    RegexOption.IGNORE_CASE
+)
 private val nameCharacters = Regex("""[\p{L}\p{M}\p{Zs}.'’\p{Pd}]+""")
-private val separators = Regex("""[^\p{L}\p{M}\p{N}]+""")
-private val barangayPrefix = Regex("""\bbrgy\b""")
-
-private fun normalize(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFC)
-    .lowercase(Locale.ROOT)
-    .replace(separators, " ")
-    .trim()
-
-private fun normalizeAddress(address: String): String =
-    normalize(address.replace(barangayIdentifier, "587A")).replace(barangayPrefix, "barangay")
 
 private fun isValidName(value: String): Boolean =
     nameCharacters.matches(value) && value.codePoints().filter { Character.isLetter(it) }.count() >= 2
@@ -98,10 +86,7 @@ internal fun screenApplicant(input: ApplicantInput): ScreeningResult {
     val age = parseScreeningAge(input.age)
         ?: return invalid(ScreeningField.AGE, "Enter a whole-number age from 1 to 120.")
     val isMinor = age in 15..17
-    val address = input.address.trim()
-    if (address.isEmpty()) {
-        return invalid(ScreeningField.ADDRESS, "Enter your residential address.")
-    }
+    val streetAddress = input.address.trim()
     if (gradeLevels.indexOf(input.gradeLevel) <= 0) {
         return invalid(ScreeningField.GRADE, "Select your grade or year level.")
     }
@@ -109,41 +94,51 @@ internal fun screenApplicant(input: ApplicantInput): ScreeningResult {
         return invalid(ScreeningField.GUARDIAN, "Enter your parent or guardian's full name.")
     }
     if (!input.privacyAcknowledged) {
-        return invalid(ScreeningField.PRIVACY, "Read and acknowledge the Data Privacy Notice.")
+        return invalid(ScreeningField.PRIVACY, "Tap the checkbox to read and acknowledge the Data Privacy Notice.")
     }
+
+    val fullName = input.fullName()
 
     if (age < 15) {
         return ScreeningResult(
-            ScreeningStatus.REJECTED, "Applicants must be at least 15 years old.",
+            ScreeningStatus.REJECTED,
+            "Applicant: $fullName\nReason: Applicants must be at least 15 years old to apply for Barangay 587-A scholarships.\nScholarship Matcher: Locked",
             rejectionReason = RejectionReason.MINIMUM_AGE
         )
     }
-    if (!barangayIdentifier.containsMatchIn(address)) {
+
+    val mentionsOtherBarangay = explicitBarangayMention.containsMatchIn(streetAddress) &&
+        !barangay587AIdentifier.containsMatchIn(streetAddress)
+    if (!input.isBarangay587AResident || mentionsOtherBarangay) {
         return ScreeningResult(
-            ScreeningStatus.REJECTED, "The address must include Barangay 587-A.",
+            ScreeningStatus.REJECTED,
+            "Applicant: $fullName\nReason: Only verified residents of Barangay 587-A are eligible.\nScholarship Matcher: Locked",
             rejectionReason = RejectionReason.RESIDENCY
         )
     }
 
-    val fullName = normalize(input.fullName())
-    val normalizedAddress = normalizeAddress(address)
-    val barangayOnly = normalizedAddress == normalizeAddress("Barangay 587-A")
-    val matchedSample = sampleResidents.any {
-        normalize(it.fullName) == fullName && (
-            normalizeAddress(it.address) == normalizedAddress ||
-                (barangayOnly && barangayIdentifier.containsMatchIn(it.address))
-        )
+    val addressDisplay = when {
+        streetAddress.isEmpty() -> "Barangay 587-A, Sta. Mesa, Manila"
+        barangay587AIdentifier.containsMatchIn(streetAddress) -> streetAddress
+        else -> "$streetAddress, Brgy. 587-A, Sta. Mesa, Manila"
     }
-    if (!matchedSample) {
-        return ScreeningResult(
-            ScreeningStatus.PENDING_VERIFICATION,
-            "No fictional resident record matches these details. Residency verification is required.",
-            signedConsentRequired = isMinor
-        )
+    val consentLine = if (isMinor) {
+        "Guardian: ${input.guardianName.trim()} (Signed consent required upon endorsement)"
+    } else {
+        "Adult (No parent/guardian consent required)"
     }
+
+    val summary = buildString {
+        appendLine("Applicant: $fullName")
+        appendLine("Age: $age | Level: ${input.gradeLevel}")
+        appendLine("Residency: Verified ($addressDisplay)")
+        appendLine("Consent: $consentLine")
+        append("Next Step: Scholarship Matcher (Feature 2) is now unlocked below.")
+    }
+
     return ScreeningResult(
         ScreeningStatus.VERIFIED,
-        "Matched a fictional resident record. Registration approved in this offline simulation.",
+        summary,
         signedConsentRequired = isMinor
     )
 }
@@ -151,22 +146,22 @@ internal fun screenApplicant(input: ApplicantInput): ScreeningResult {
 internal class RegistrationScreening {
     var result: ScreeningResult? = null
         private set
-    private var verifiedApplicant: ApplicantInput? = null
+    private var eligibleApplicant: ApplicantInput? = null
 
     val status: ScreeningStatus
         get() = result?.status ?: ScreeningStatus.NOT_SCREENED
 
     fun check(input: ApplicantInput): ScreeningResult = screenApplicant(input).also { checked ->
         result = checked
-        verifiedApplicant = if (checked.status == ScreeningStatus.VERIFIED) input else null
+        eligibleApplicant = if (checked.status.allowsScholarshipAccess()) input else null
     }
 
     fun canAccessScholarships(input: ApplicantInput): Boolean =
-        status == ScreeningStatus.VERIFIED && verifiedApplicant == input
+        status.allowsScholarshipAccess() && eligibleApplicant == input
 
     fun invalidate() {
         result = null
-        verifiedApplicant = null
+        eligibleApplicant = null
     }
 
     fun requestAppeal(explanation: String = ""): ScreeningResult? {

@@ -1,12 +1,17 @@
 package ph.edu.pupitech.bsaeis
 
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.Spinner
 import android.widget.TextView
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -60,8 +65,12 @@ class MainActivity : AppCompatActivity() {
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        )
         setContentView(R.layout.activity_main)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val safeArea = insets.getInsets(
@@ -76,13 +85,20 @@ class MainActivity : AppCompatActivity() {
         registrationForm = RegistrationForm(this, savedInstanceState, ::updateScholarshipAccess)
 
         // FEATURE 2
-        val etScale = findViewById<EditText>(R.id.etScale)
+        val spScale = findViewById<Spinner>(R.id.etScale)
         val etGrade = findViewById<EditText>(R.id.etGrade)
         val etIncome = findViewById<EditText>(R.id.etIncome)
-        val etFundingFilter = findViewById<EditText>(R.id.etFundingFilter)
-        val etBeneficiaryClass = findViewById<EditText>(R.id.etBeneficiaryClass)
+        val spFundingFilter = findViewById<Spinner>(R.id.etFundingFilter)
+        val spBeneficiaryClass = findViewById<Spinner>(R.id.etBeneficiaryClass)
         val btnMatchScholarships = findViewById<Button>(R.id.btnMatchScholarships)
         val tvMatcherOutput = findViewById<TextView>(R.id.tvMatcherOutput)
+
+        bindSpinner(spScale, listOf(SCALE_COLLEGE, "High School / Percentage (60-100%)"))
+        bindSpinner(spFundingFilter, listOf("All", "Barangay-Managed", "External"))
+        bindSpinner(
+            spBeneficiaryClass,
+            listOf("Ordinary Resident", "Indigent", "4Ps Beneficiary", "PWD", "Solo Parent Dependent")
+        )
 
         updateScholarshipAccess(canAccessScholarships())
 
@@ -94,11 +110,11 @@ class MainActivity : AppCompatActivity() {
 
             tvMatcherOutput.isVisible = true
 
-            val scaleInput = etScale.text.toString().trim()
+            val scaleInput = spScale.selectedItem?.toString().orEmpty().trim()
             val gradeInput = etGrade.text.toString().trim()
             val incomeInput = etIncome.text.toString().trim()
-            val fundingFilterInput = etFundingFilter.text.toString().trim()
-            val beneficiaryClassInput = etBeneficiaryClass.text.toString().trim()
+            val fundingFilterInput = spFundingFilter.selectedItem?.toString().orEmpty().trim()
+            val beneficiaryClassInput = spBeneficiaryClass.selectedItem?.toString().orEmpty().trim()
 
             val gradeValidation = validateGrade(scaleInput, gradeInput)
             if (gradeValidation.error != null) {
@@ -122,7 +138,7 @@ class MainActivity : AppCompatActivity() {
 
             val fundingFilter = when (fundingFilterInput.lowercase()) {
                 "", "all" -> "All"
-                "barangay-managed" -> "Barangay-Managed"
+                "barangay", "barangay-managed" -> "Barangay-Managed"
                 "external" -> "External"
                 else -> {
                     tvMatcherOutput.text =
@@ -152,21 +168,32 @@ class MainActivity : AppCompatActivity() {
         }
 
         // FEATURE 3
-        val etEvaluatorRole = findViewById<EditText>(R.id.etEvaluatorRole)
-        val etDeciderRole = findViewById<EditText>(R.id.etDeciderRole)
+        val spEvaluatorRole = findViewById<Spinner>(R.id.etEvaluatorRole)
+        val spDeciderRole = findViewById<Spinner>(R.id.etDeciderRole)
         val etRemainingSlots = findViewById<EditText>(R.id.etRemainingSlots)
-        val etDecision = findViewById<EditText>(R.id.etDecision)
-        val etActiveAward = findViewById<EditText>(R.id.etActiveAward)
+        val spDecision = findViewById<Spinner>(R.id.etDecision)
+        val spActiveAward = findViewById<Spinner>(R.id.etActiveAward)
         val etRemarks = findViewById<EditText>(R.id.etRemarks)
         val btnRecordDecision = findViewById<Button>(R.id.btnRecordDecision)
         val tvDecisionOutput = findViewById<TextView>(R.id.tvDecisionOutput)
 
+        bindSpinner(
+            spEvaluatorRole,
+            listOf("Barangay Secretary", "Barangay Chairman", "Super Admin", "Other / Unauthorized")
+        )
+        bindSpinner(
+            spDeciderRole,
+            listOf("Barangay Chairman", "Barangay Secretary", "Super Admin", "Other / Unauthorized")
+        )
+        bindSpinner(spDecision, listOf("Approve", "Waitlist", "Reject", "Withdraw"))
+        bindSpinner(spActiveAward, listOf("No", "Yes"))
+
         btnRecordDecision.setOnClickListener {
-            val evaluatorInput = etEvaluatorRole.text.toString().trim()
-            val deciderInput = etDeciderRole.text.toString().trim()
+            val evaluatorInput = spEvaluatorRole.selectedItem?.toString().orEmpty().trim()
+            val deciderInput = spDeciderRole.selectedItem?.toString().orEmpty().trim()
             val slotsInput = etRemainingSlots.text.toString().trim()
-            val decisionInput = etDecision.text.toString().trim()
-            val activeAwardInput = etActiveAward.text.toString().trim()
+            val decisionInput = spDecision.selectedItem?.toString().orEmpty().trim()
+            val activeAwardInput = spActiveAward.selectedItem?.toString().orEmpty().trim()
             val remarksInput = etRemarks.text.toString().trim()
 
             if (evaluatorInput.isEmpty() ||
@@ -309,6 +336,12 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         registrationForm.savePrivacyState(outState)
+    }
+
+    private fun bindSpinner(spinner: Spinner, options: List<String>) {
+        spinner.adapter = ArrayAdapter(this, R.layout.registration_spinner_item, options).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
     }
 
     private fun updateScholarshipAccess(unlocked: Boolean) {

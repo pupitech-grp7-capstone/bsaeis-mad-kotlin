@@ -3,11 +3,6 @@ package ph.edu.pupitech.bsaeis
 const val SCALE_COLLEGE = "College (1.00-5.00)"
 const val SCALE_HIGH_SCHOOL = "High School (60-100%)"
 
-data class ScreeningResult(
-    val isEligible: Boolean,
-    val outputMessage: String
-)
-
 data class GradeValidation(
     val scale: String,
     val grade: Double,
@@ -18,77 +13,6 @@ data class IncomeValidation(
     val income: Double,
     val error: String?
 )
-
-fun screenApplicant(
-    fullName: String,
-    suffix: String,
-    ageInput: String,
-    address: String,
-    educationalLevel: String,
-    guardianName: String
-): ScreeningResult {
-    val cleanFullName = fullName.trim()
-    if (cleanFullName.isEmpty()) {
-        return ScreeningResult(false, "Validation Error: Please enter applicant full name.")
-    }
-
-    val cleanAgeText = ageInput.trim()
-    if (cleanAgeText.isEmpty()) {
-        return ScreeningResult(false, "Validation Error: Please enter applicant age.")
-    }
-    val age = cleanAgeText.toIntOrNull()
-    if (age == null || age !in 1..120) {
-        return ScreeningResult(false, "Validation Error: Age must be a valid number between 1 and 120.")
-    }
-    if (age < 15) {
-        return ScreeningResult(
-            false,
-            "Ineligible (Age Rule): Applicant must be at least 15 years old to apply for Barangay scholarships."
-        )
-    }
-
-    val cleanAddress = address.trim()
-    if (cleanAddress.isEmpty()) {
-        return ScreeningResult(false, "Validation Error: Please enter residential address.")
-    }
-    val isBarangayResident = cleanAddress.lowercase().let {
-        it.contains("587-a") || it.contains("587a") || it.contains("587 a") || it.contains("587")
-    }
-    if (!isBarangayResident) {
-        return ScreeningResult(
-            false,
-            "Ineligible (Residency Rule): Applicant must be a verified resident of Barangay 587-A."
-        )
-    }
-
-    val cleanLevel = educationalLevel.trim()
-    if (cleanLevel.isEmpty()) {
-        return ScreeningResult(false, "Validation Error: Please enter grade or year level.")
-    }
-
-    val cleanGuardian = guardianName.trim()
-    val isMinor = age in 15..17
-    if (isMinor && (cleanGuardian.isEmpty() || cleanGuardian.equals("N/A", ignoreCase = true))) {
-        return ScreeningResult(
-            false,
-            "Ineligible (Minor Consent Rule): Parent or Guardian full name is required for minor applicants aged 15–17."
-        )
-    }
-
-    val formattedName = if (suffix.trim().isNotEmpty()) "$cleanFullName ${suffix.trim()}" else cleanFullName
-    val guardianDisplay = if (isMinor) cleanGuardian else "Not required (Adult)"
-
-    val message = buildString {
-        appendLine("Status: Pre-Screening Passed")
-        appendLine("Applicant: $formattedName")
-        appendLine("Age: $age | Residency: Verified (Barangay 587-A)")
-        appendLine("Educational Level: $cleanLevel")
-        appendLine("Parent/Guardian Consent: $guardianDisplay")
-        append("Pre-Screening Recommendation: Eligible to proceed to Feature 2 (Scholarship Matcher).")
-    }
-
-    return ScreeningResult(true, message)
-}
 
 fun validateGrade(scaleInput: String, gradeInput: String): GradeValidation {
     val scale = scaleInput.trim()

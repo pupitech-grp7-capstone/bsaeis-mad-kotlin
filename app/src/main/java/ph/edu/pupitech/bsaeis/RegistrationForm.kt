@@ -35,17 +35,19 @@ internal class RegistrationForm(
     private val lastName = activity.findViewById<EditText>(R.id.etLastName)
     private val suffix = activity.findViewById<Spinner>(R.id.etSuffix)
     private val age = activity.findViewById<EditText>(R.id.etAge)
+    private val residency = activity.findViewById<Spinner>(R.id.spResidency)
     private val address = activity.findViewById<EditText>(R.id.etAddress)
     private val grade = activity.findViewById<Spinner>(R.id.etEducationalLevel)
     private val gradeError = activity.findViewById<TextView>(R.id.tvRegistrationGradeError)
     private val guardian = activity.findViewById<EditText>(R.id.etGuardianName)
     private val guardianFields = activity.findViewById<View>(R.id.registrationGuardianFields)
-    private val privacyButton = activity.findViewById<Button>(R.id.btnRegistrationPrivacy)
     private val privacyCheckbox = activity.findViewById<CheckBox>(R.id.cbRegistrationPrivacy)
     private val privacyError = activity.findViewById<TextView>(R.id.tvRegistrationPrivacyError)
     private val resultCard = activity.findViewById<View>(R.id.registrationResult)
     private val resultText = activity.findViewById<TextView>(R.id.tvScreeningOutput)
     private val appealButton = activity.findViewById<Button>(R.id.btnRegistrationAppeal)
+
+    private var privacyReviewed = savedState?.getBoolean(PRIVACY_REVIEWED) == true
 
     val status: ScreeningStatus
         get() = screening.status
@@ -55,6 +57,7 @@ internal class RegistrationForm(
         age.keyListener = TextKeyListener.getInstance()
         age.setRawInputType(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED)
         setupDropdown(suffix, nameSuffixes)
+        setupDropdown(residency, residencyOptions)
         setupDropdown(grade, gradeLevels)
 
         for (field in listOf(firstName, middleName, lastName, age, address, guardian)) {
@@ -71,20 +74,26 @@ internal class RegistrationForm(
             }
         }
 
-        privacyCheckbox.isEnabled = savedState?.getBoolean(PRIVACY_REVIEWED) == true
+        privacyCheckbox.isEnabled = true
         privacyCheckbox.isChecked =
-            privacyCheckbox.isEnabled && savedState?.getBoolean(PRIVACY_ACKNOWLEDGED) == true
-        privacyCheckbox.setOnCheckedChangeListener { _, checked ->
-            if (checked) privacyError.isVisible = false
-            invalidateResult()
+            privacyReviewed && savedState?.getBoolean(PRIVACY_ACKNOWLEDGED) == true
+        privacyCheckbox.setOnClickListener {
+            if (privacyCheckbox.isChecked) {
+                // Force the user to read and accept the modal before the checkbox stays checked.
+                privacyCheckbox.isChecked = false
+                showPrivacyNotice()
+            } else {
+                privacyReviewed = false
+                invalidateResult()
+            }
         }
-        privacyButton.setOnClickListener { showPrivacyNotice() }
+
         activity.findViewById<Button>(R.id.btnScreenApplicant).setOnClickListener { checkEligibility() }
         appealButton.setOnClickListener { showAppealDialog() }
     }
 
     fun savePrivacyState(outState: Bundle) {
-        outState.putBoolean(PRIVACY_REVIEWED, privacyCheckbox.isEnabled)
+        outState.putBoolean(PRIVACY_REVIEWED, privacyReviewed)
         outState.putBoolean(PRIVACY_ACKNOWLEDGED, privacyCheckbox.isChecked)
     }
 
@@ -117,7 +126,7 @@ internal class RegistrationForm(
 
     fun canAccessScholarships(): Boolean {
         val allowed = screening.canAccessScholarships(currentInput())
-        if (!allowed && status == ScreeningStatus.VERIFIED) invalidateResult()
+        if (!allowed && status.allowsScholarshipAccess()) invalidateResult()
         return allowed
     }
 
@@ -132,7 +141,8 @@ internal class RegistrationForm(
             address = address.text.toString(),
             gradeLevel = grade.selectedItem?.toString().orEmpty(),
             guardianName = if (requiresGuardian(ageInput)) guardian.text.toString() else "",
-            privacyAcknowledged = privacyCheckbox.isEnabled && privacyCheckbox.isChecked
+            privacyAcknowledged = privacyReviewed && privacyCheckbox.isChecked,
+            isBarangay587AResident = residency.selectedItemPosition == 0
         )
     }
 
@@ -167,7 +177,7 @@ internal class RegistrationForm(
             ScreeningField.PRIVACY -> {
                 privacyError.text = message
                 privacyError.isVisible = true
-                if (privacyCheckbox.isEnabled) privacyCheckbox else privacyButton
+                privacyCheckbox
             }
         }
         target.requestFocus()
@@ -186,10 +196,6 @@ internal class RegistrationForm(
         resultText.text = buildString {
             appendLine(result.status.label)
             append(result.details)
-            if (result.signedConsentRequired) {
-                appendLine()
-                append(activity.getString(R.string.registration_signed_consent_required))
-            }
         }
         appealButton.isVisible = result.status == ScreeningStatus.REJECTED
         resultCard.isVisible = true
@@ -209,7 +215,10 @@ internal class RegistrationForm(
             .setView(notice)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.registration_privacy_reviewed) { _, _ ->
-                privacyCheckbox.isEnabled = true
+                privacyReviewed = true
+                privacyCheckbox.isChecked = true
+                privacyError.isVisible = false
+                invalidateResult()
             }
             .show()
         val reviewButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -255,9 +264,9 @@ internal class RegistrationForm(
             null
         }
         dialog.setPositiveButton("Submit Request") { _, _ ->
-            screening.requestAppeal(explanation?.text?.toString().orEmpty())?.let { result ->
+            screening.requestAppeal(explanation?.text?.toString().orEmpty())?.let { appealResult ->
                 onScholarshipAccessChanged(false)
-                showResult(result)
+                showResult(appealResult)
             }
         }.show()
     }
