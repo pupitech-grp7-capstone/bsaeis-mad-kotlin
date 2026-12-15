@@ -1,6 +1,7 @@
 package ph.edu.pupitech.bsaeis
 
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -8,9 +9,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
+    private lateinit var registrationForm: RegistrationForm
+
+    internal val registrationStatus: ScreeningStatus
+        get() = registrationForm.status
+
+    internal fun canAccessScholarships(): Boolean = registrationForm.canAccessScholarships()
+
     private data class Scholarship(
         val name: String,
         val fundingType: String,
@@ -55,32 +64,16 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            val safeArea = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
+            )
+            v.setPadding(safeArea.left, safeArea.top, safeArea.right, safeArea.bottom)
             insets
         }
 
-        // FEATURE 1: Residency & Minor Consent Pre-Screening
-        val etFullName = findViewById<EditText>(R.id.etFullName)
-        val etSuffix = findViewById<EditText>(R.id.etSuffix)
-        val etAge = findViewById<EditText>(R.id.etAge)
-        val etAddress = findViewById<EditText>(R.id.etAddress)
-        val etEducationalLevel = findViewById<EditText>(R.id.etEducationalLevel)
-        val etGuardianName = findViewById<EditText>(R.id.etGuardianName)
-        val btnScreenApplicant = findViewById<Button>(R.id.btnScreenApplicant)
-        val tvScreeningOutput = findViewById<TextView>(R.id.tvScreeningOutput)
-
-        btnScreenApplicant.setOnClickListener {
-            val screeningResult = screenApplicant(
-                fullName = etFullName.text.toString(),
-                suffix = etSuffix.text.toString(),
-                ageInput = etAge.text.toString(),
-                address = etAddress.text.toString(),
-                educationalLevel = etEducationalLevel.text.toString(),
-                guardianName = etGuardianName.text.toString()
-            )
-            tvScreeningOutput.text = screeningResult.outputMessage
-        }
+        // FEATURE 1
+        registrationForm = RegistrationForm(this, savedInstanceState, ::updateScholarshipAccess)
 
         // FEATURE 2
         val etScale = findViewById<EditText>(R.id.etScale)
@@ -91,7 +84,16 @@ class MainActivity : AppCompatActivity() {
         val btnMatchScholarships = findViewById<Button>(R.id.btnMatchScholarships)
         val tvMatcherOutput = findViewById<TextView>(R.id.tvMatcherOutput)
 
+        updateScholarshipAccess(canAccessScholarships())
+
         btnMatchScholarships.setOnClickListener {
+            if (!canAccessScholarships()) {
+                updateScholarshipAccess(false)
+                return@setOnClickListener
+            }
+
+            tvMatcherOutput.isVisible = true
+
             val scaleInput = etScale.text.toString().trim()
             val gradeInput = etGrade.text.toString().trim()
             val incomeInput = etIncome.text.toString().trim()
@@ -301,6 +303,22 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        registrationForm.savePrivacyState(outState)
+    }
+
+    private fun updateScholarshipAccess(unlocked: Boolean) {
+        findViewById<View>(R.id.scholarshipMatcherForm).isVisible = unlocked
+        findViewById<TextView>(R.id.tvMatcherLocked).isVisible = !unlocked
+        findViewById<Button>(R.id.btnMatchScholarships).isEnabled = unlocked
+        if (!unlocked) {
+            val output = findViewById<TextView>(R.id.tvMatcherOutput)
+            output.text = ""
+            output.isVisible = false
         }
     }
 
