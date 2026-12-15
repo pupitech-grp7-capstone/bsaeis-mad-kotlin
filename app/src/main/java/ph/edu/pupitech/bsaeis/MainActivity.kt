@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
     private lateinit var registrationForm: RegistrationForm
@@ -18,6 +19,45 @@ class MainActivity : AppCompatActivity() {
         get() = registrationForm.status
 
     internal fun canAccessScholarships(): Boolean = registrationForm.canAccessScholarships()
+
+    private data class Scholarship(
+        val name: String,
+        val fundingType: String,
+        val eligibleBeneficiaryClasses: List<String>,
+        val minimumPercentage: Double,
+        val maximumIncome: Double
+    )
+
+    private val sampleScholarships = listOf(
+        Scholarship(
+            name = "Barangay Scholars Program",
+            fundingType = "Barangay-Managed",
+            eligibleBeneficiaryClasses = listOf("Ordinary Resident", "Indigent"),
+            minimumPercentage = 80.0,
+            maximumIncome = 30000.0
+        ),
+        Scholarship(
+            name = "4Ps Academic Grant",
+            fundingType = "External",
+            eligibleBeneficiaryClasses = listOf("4Ps Beneficiary", "Indigent"),
+            minimumPercentage = 85.0,
+            maximumIncome = 25000.0
+        ),
+        Scholarship(
+            name = "PWD Education Assistance",
+            fundingType = "Barangay-Managed",
+            eligibleBeneficiaryClasses = listOf("PWD", "Indigent"),
+            minimumPercentage = 75.0,
+            maximumIncome = 35000.0
+        ),
+        Scholarship(
+            name = "Solo Parent Scholar",
+            fundingType = "External",
+            eligibleBeneficiaryClasses = listOf("Solo Parent Dependent", "Indigent"),
+            minimumPercentage = 82.0,
+            maximumIncome = 30000.0
+        )
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,16 +76,79 @@ class MainActivity : AppCompatActivity() {
         registrationForm = RegistrationForm(this, savedInstanceState, ::updateScholarshipAccess)
 
         // FEATURE 2
-        updateScholarshipAccess(false)
-        findViewById<Button>(R.id.btnMatchScholarships).setOnClickListener {
+        val etScale = findViewById<EditText>(R.id.etScale)
+        val etGrade = findViewById<EditText>(R.id.etGrade)
+        val etIncome = findViewById<EditText>(R.id.etIncome)
+        val etFundingFilter = findViewById<EditText>(R.id.etFundingFilter)
+        val etBeneficiaryClass = findViewById<EditText>(R.id.etBeneficiaryClass)
+        val btnMatchScholarships = findViewById<Button>(R.id.btnMatchScholarships)
+        val tvMatcherOutput = findViewById<TextView>(R.id.tvMatcherOutput)
+
+        updateScholarshipAccess(canAccessScholarships())
+
+        btnMatchScholarships.setOnClickListener {
             if (!canAccessScholarships()) {
                 updateScholarshipAccess(false)
                 return@setOnClickListener
             }
-            // The Feature 2 developer can connect the matcher after this access check.
-            val output = findViewById<TextView>(R.id.tvMatcherOutput)
-            output.setText(R.string.scholarship_matcher_unavailable)
-            output.isVisible = true
+
+            tvMatcherOutput.isVisible = true
+
+            val scaleInput = etScale.text.toString().trim()
+            val gradeInput = etGrade.text.toString().trim()
+            val incomeInput = etIncome.text.toString().trim()
+            val fundingFilterInput = etFundingFilter.text.toString().trim()
+            val beneficiaryClassInput = etBeneficiaryClass.text.toString().trim()
+
+            val gradeValidation = validateGrade(scaleInput, gradeInput)
+            if (gradeValidation.error != null) {
+                tvMatcherOutput.text = gradeValidation.error
+                return@setOnClickListener
+            }
+
+            val income = incomeInput.toDoubleOrNull()
+            if (incomeInput.isEmpty()) {
+                tvMatcherOutput.text = "Validation Error: Enter monthly household income."
+                return@setOnClickListener
+            }
+            if (income == null || !income.isFinite()) {
+                tvMatcherOutput.text = "Validation Error: Income must be a valid number."
+                return@setOnClickListener
+            }
+            if (income < 0.0) {
+                tvMatcherOutput.text = "Validation Error: Income cannot be negative."
+                return@setOnClickListener
+            }
+
+            val fundingFilter = when (fundingFilterInput.lowercase()) {
+                "", "all" -> "All"
+                "barangay-managed" -> "Barangay-Managed"
+                "external" -> "External"
+                else -> {
+                    tvMatcherOutput.text =
+                        "Validation Error: Funding filter must be Barangay-Managed, External, or All/blank."
+                    return@setOnClickListener
+                }
+            }
+
+            if (beneficiaryClassInput.isEmpty()) {
+                tvMatcherOutput.text =
+                    "Validation Error: Enter a beneficiary classification."
+                return@setOnClickListener
+            }
+
+            val percentage = convertToPercentage(
+                gradeValidation.scale,
+                gradeValidation.grade
+            )
+            val matches = filterScholarships(
+                sampleScholarships,
+                percentage,
+                income,
+                fundingFilter,
+                beneficiaryClassInput
+            )
+            tvMatcherOutput.text = buildMatcherOutput(matches, percentage)
         }
 
         // FEATURE 3
@@ -216,6 +319,48 @@ class MainActivity : AppCompatActivity() {
             val output = findViewById<TextView>(R.id.tvMatcherOutput)
             output.text = ""
             output.isVisible = false
+        }
+    }
+
+    private fun filterScholarships(
+        scholarships: List<Scholarship>,
+        percentage: Double,
+        income: Double,
+        fundingFilter: String,
+        beneficiaryClass: String
+    ): List<Scholarship> {
+        return scholarships.filter { scholarship ->
+            val fundingMatches = fundingFilter == "All" ||
+                scholarship.fundingType.equals(fundingFilter, ignoreCase = true)
+            val beneficiaryMatches = scholarship.eligibleBeneficiaryClasses.any {
+                it.equals(beneficiaryClass, ignoreCase = true)
+            }
+            val gradeMatches = percentage >= scholarship.minimumPercentage
+            val incomeMatches = income <= scholarship.maximumIncome
+
+            fundingMatches && beneficiaryMatches && gradeMatches && incomeMatches
+        }
+    }
+
+    private fun buildMatcherOutput(
+        matches: List<Scholarship>,
+        percentage: Double
+    ): String {
+        val percentageText = String.format(Locale.US, "%.2f", percentage)
+
+        return buildString {
+            appendLine("Converted Percentage: $percentageText%")
+            if (matches.isEmpty()) {
+                appendLine("No scholarships match this profile.")
+                appendLine("Suggestion: Try All for the funding filter or another beneficiary classification.")
+            } else {
+                appendLine("Matching Scholarships:")
+                matches.forEach { scholarship ->
+                    appendLine("- ${scholarship.name} (${scholarship.fundingType})")
+                    appendLine("  Reason: Grade meets the minimum and income is within the scholarship limit.")
+                }
+            }
+            append("Advisory only: This result is guidance and not a final approval.")
         }
     }
 
